@@ -22,7 +22,7 @@ export function Library() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const texts = useQuery({
     queryKey: ['texts', filters],
-    queryFn: () => apiRequest<TextSummary[]>(`/texts${buildQuery(filters)}`),
+    queryFn: ({ signal }) => apiRequest<TextSummary[]>(`/texts${buildQuery(filters)}`, { signal }),
   });
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
   // Seçili tema sabit listede yoksa (örn. veritabanında başka temalı metin) seçenek olarak kalır.

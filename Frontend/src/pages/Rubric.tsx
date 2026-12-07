@@ -14,7 +14,7 @@ export function RubricPage() {
   const [version, setVersion] = useState<string | null>(null);
   const rubrics = useQuery({
     queryKey: ['rubrics', 'all'],
-    queryFn: () => apiRequest<Rubric[]>('/rubrics'),
+    queryFn: ({ signal }) => apiRequest<Rubric[]>('/rubrics', { signal }),
   });
 
   const ofGenre = rubricsOfGenre(rubrics.data ?? [], genre);

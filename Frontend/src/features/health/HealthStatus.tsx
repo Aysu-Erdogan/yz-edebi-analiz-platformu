@@ -40,7 +40,7 @@ function describe(isPending: boolean, error: unknown, data: HealthData | undefin
 export function HealthStatus() {
   const { data, error, isPending } = useQuery({
     queryKey: ['health'],
-    queryFn: () => apiRequest<HealthData>('/health'),
+    queryFn: ({ signal }) => apiRequest<HealthData>('/health', { signal }),
     refetchInterval: 30_000,
   });
 

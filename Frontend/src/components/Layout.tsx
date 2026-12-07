@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { HealthStatus } from '../features/health/HealthStatus';
 import { apiUrl } from '../lib/api';
 import { Brand } from './Brand';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const NAV_ITEMS = [
   { to: '/karsilastir', label: 'Karşılaştır', short: 'Karşılaştır' },
@@ -161,7 +162,9 @@ export function Layout() {
         tabIndex={-1}
         className={`flex-1 focus:outline-none ${isHome ? '' : 'mx-auto w-full max-w-6xl px-4 py-10'}`}
       >
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       <footer className="border-line bg-surface border-t">

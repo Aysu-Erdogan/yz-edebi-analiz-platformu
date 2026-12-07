@@ -21,9 +21,9 @@ import { ApiError, apiRequest, apiUrl } from '../lib/api';
 /** Varsayılan görünüm: asıl veri setinin temaları. Deneme verisi (Sonbahar) kutu işaretlenince eklenir. */
 const DEFAULT_THEMES = ['Aşk', 'Doğa', 'Teknoloji'];
 
-async function fetchStats(showAll: boolean): Promise<StatsReport> {
+async function fetchStats(showAll: boolean, signal: AbortSignal): Promise<StatsReport> {
   const query = showAll ? '' : `?tema=${encodeURIComponent(DEFAULT_THEMES.join(','))}`;
-  const report = await apiRequest<StatsReport>(`/analytics/stats${query}`);
+  const report = await apiRequest<StatsReport>(`/analytics/stats${query}`, { signal });
   if (!Array.isArray(report?.kosullar)) {
     throw new ApiError(200, 'INVALID_RESPONSE', 'Sunucudan geçersiz yanıt alındı.');
   }
@@ -57,12 +57,12 @@ export function Analysis() {
   const [picked, setPicked] = useState<number | null>(null);
   const stats = useQuery({
     queryKey: ['analytics-stats', showAll],
-    queryFn: () => fetchStats(showAll),
+    queryFn: ({ signal }) => fetchStats(showAll, signal),
   });
   // Kriter adları rubrikten gelir; alınamazsa sayfa çalışır, kriterler anahtarlarıyla görünür.
   const rubrics = useQuery({
     queryKey: ['rubrics'],
-    queryFn: () => apiRequest<RubricLite[]>('/rubrics'),
+    queryFn: ({ signal }) => apiRequest<RubricLite[]>('/rubrics', { signal }),
   });
 
   const conditions = stats.data?.kosullar ?? [];

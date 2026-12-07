@@ -25,7 +25,7 @@ export function TextDetail() {
   const valid = /^[1-9]\d*$/.test(id);
   const text = useQuery({
     queryKey: ['text', id],
-    queryFn: () => apiRequest<TextDetailData>(`/texts/${id}`),
+    queryFn: ({ signal }) => apiRequest<TextDetailData>(`/texts/${id}`, { signal }),
     enabled: valid,
   });
 

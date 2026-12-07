@@ -34,6 +34,20 @@ describe('apiRequest', () => {
     expect((err as ApiError).status).toBe(0);
   });
 
+  it("iptal (AbortError) ağ hatası değil ABORTED sayılır ve sinyal fetch'e geçer", async () => {
+    const controller = new AbortController();
+    // mockFetch'e verilemez: DOMException bu ortamda Error sayılmıyor, yanıt gibi işlenir.
+    const fetchMock = vi.fn(() => Promise.reject(new DOMException('aborted', 'AbortError')));
+    vi.stubGlobal('fetch', fetchMock);
+    const error = await apiRequest('/x', { signal: controller.signal }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe('ABORTED');
+    expect((error as ApiError).isAborted).toBe(true);
+    expect((error as ApiError).isNetworkError).toBe(false);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.signal).toBe(controller.signal);
+  });
+
   it('Safari tarzı ağ hatasını da (mesaja bakmadan) NETWORK_ERROR sayar', async () => {
     mockFetch(new TypeError('Load failed'));
     const err = (await apiRequest('/x').catch((e: unknown) => e)) as ApiError;

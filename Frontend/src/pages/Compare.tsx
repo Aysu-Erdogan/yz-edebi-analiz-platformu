@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { genreLabel } from '../features/analytics/data';
 import {
   GENRES,
@@ -25,11 +25,21 @@ export function Compare() {
   const [slots, setSlots] = useState<Slot[]>(emptySlots);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // "Beklemeyi bırak" bu denetleyiciyle isteği tarayıcıda keser. Sunucu yine de puanlamayı sürdürebilir.
+  const controller = useRef<AbortController | null>(null);
+
   // Ücretli çağrı: istek hata verirse sessizce yeniden denenmez (mutation varsayılanı: deneme yok).
   const compare = useMutation({
-    mutationFn: (request: ComparisonRequest) =>
-      apiRequest<ComparisonResult>('/comparisons', { method: 'POST', json: request }),
+    mutationFn: (request: ComparisonRequest) => {
+      controller.current = new AbortController();
+      return apiRequest<ComparisonResult>('/comparisons', {
+        method: 'POST',
+        json: request,
+        signal: controller.current.signal,
+      });
+    },
   });
+  const aborted = compare.error instanceof ApiError && compare.error.isAborted;
 
   const setSlot = (index: number, patch: Partial<Slot>) =>
     setSlots((current) => current.map((s, i) => (i === index ? { ...s, ...patch } : s)));
@@ -138,12 +148,34 @@ export function Compare() {
             {compare.isPending ? 'Puanlanıyor…' : 'Karşılaştır'}
           </button>
           {compare.isPending && (
-            <p role="status">Hakem metinleri puanlıyor, bu işlem birkaç on saniye sürebilir.</p>
+            <>
+              <button type="button" className="btn" onClick={() => controller.current?.abort()}>
+                Beklemeyi bırak
+              </button>
+              <p role="status">Hakem metinleri puanlıyor, bu işlem birkaç on saniye sürebilir.</p>
+            </>
           )}
         </div>
+        {compare.isPending && (
+          <p className="text-muted text-sm">
+            Beklemeyi bırakırsanız sonuç gösterilmez; sunucu puanlamayı sürdürmüş olabilir ve ücret
+            oluşabilir.
+          </p>
+        )}
       </form>
 
-      {compare.isError && (
+      {aborted && (
+        <div role="status" className="card">
+          <p className="font-bold">Bekleme bırakıldı</p>
+          <p>
+            Metinleriniz korundu. Sunucu puanlamayı sürdürmüş olabilir: metinler Kütüphane&apos;ye
+            kaydedildi, puanlar bittiyse orada görünür. Aynı metinlerle yeniden denerseniz ikinci
+            bir ücretli çağrı yapılır.
+          </p>
+        </div>
+      )}
+
+      {compare.isError && !aborted && (
         <div role="alert" className="card">
           <p className="text-bad font-bold">✖ Karşılaştırma yapılamadı</p>
           <p>

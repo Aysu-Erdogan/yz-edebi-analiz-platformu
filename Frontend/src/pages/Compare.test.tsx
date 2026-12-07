@@ -125,6 +125,31 @@ describe('Karşılaştır sayfası', () => {
     });
   });
 
+  it('"Beklemeyi bırak" isteği keser: hata değil bilgi notu görünür, metinler korunur, ücret uyarısı yazılır', async () => {
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await fill('A', 'Birinci');
+    await fill('B', 'İkinci');
+    await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
+    expect(await screen.findByText(/sunucu puanlamayı sürdürmüş olabilir ve ücret/)).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Beklemeyi bırak' }));
+
+    expect(await screen.findByText('Bekleme bırakıldı')).toBeInTheDocument();
+    expect(screen.queryByText(/Karşılaştırma yapılamadı/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Beklemeyi bırak' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Metin A içeriği')).toHaveValue('Birinci');
+    expect(screen.getByRole('button', { name: 'Karşılaştır' })).toBeInTheDocument();
+    expect(post(fetchMock as unknown as ReturnType<typeof vi.fn>)).toHaveLength(1);
+  });
+
   it('puanlanırken düğme "kapalı" bildirilir ama odak onda kalır; durum bildirilir; çift tıklama ikinci istek atmaz', async () => {
     let finish: (r: Response) => void = () => {};
     const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (finish = resolve)));
