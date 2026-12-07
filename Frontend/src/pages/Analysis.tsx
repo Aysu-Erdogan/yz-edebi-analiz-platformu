@@ -14,6 +14,8 @@ import {
   RadarSection,
   StatsSection,
 } from '../features/analytics/sections';
+import { Marker } from '../components/Marker';
+import { PageHeader } from '../components/PageHeader';
 import { ApiError, apiRequest, apiUrl } from '../lib/api';
 
 /** Varsayılan görünüm: asıl veri setinin temaları. Deneme verisi (Sonbahar) kutu işaretlenince eklenir. */
@@ -41,9 +43,9 @@ function Summary({ condition }: { condition: Condition }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-3">
       {items.map((i) => (
-        <li key={i.label} className="card-dark">
-          <b className="block text-3xl leading-tight font-extrabold break-words">{i.value}</b>
-          {i.label}
+        <li key={i.label} className="stat">
+          <b>{i.value}</b>
+          <span className="text-muted">{i.label}</span>
         </li>
       ))}
     </ul>
@@ -75,18 +77,19 @@ export function Analysis() {
   const heatTheme = useMemo(() => (condition ? heatTable(condition, 'tema ') : null), [condition]);
 
   return (
-    <div className="space-y-8">
-      <section className="py-6 text-center" aria-labelledby="sayfa-baslik">
-        <h1 id="sayfa-baslik" className="text-4xl sm:text-5xl">
-          Sonuçlar ve Analiz
-        </h1>
-        <p className="text-muted mx-auto mt-3 max-w-2xl text-lg">
-          Modellerin ürettiği metinlerin tek sabit yapay zekâ hakemin puanlarına göre
-          karşılaştırması.
-        </p>
-      </section>
+    <div className="page space-y-8">
+      <PageHeader
+        eyebrow="Model karşılaştırması"
+        title={
+          <>
+            Sonuçlar ve <Marker>Analiz</Marker>
+          </>
+        }
+      >
+        Modellerin ürettiği metinlerin tek sabit yapay zekâ hakemin puanlarına göre karşılaştırması.
+      </PageHeader>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="toolbar justify-between">
         <label className="flex items-center gap-2">
           <input
             type="checkbox"

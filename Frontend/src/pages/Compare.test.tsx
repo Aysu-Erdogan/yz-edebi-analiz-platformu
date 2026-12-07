@@ -32,7 +32,7 @@ const errorEnvelope = (status: number, code: string, message: string) =>
 
 async function fill(letter: string, body: string, label = '') {
   if (label)
-    await userEvent.type(
+    await userEvent.selectOptions(
       screen.getByLabelText(`Model etiketi (isteğe bağlı)`, { selector: `#etiket-${letter}` }),
       label,
     );
@@ -82,6 +82,23 @@ describe('Karşılaştır sayfası', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('model etiketi serbest metin değil, yalnızca üç modelden seçilir (isteğe bağlı: varsayılan "Belirtilmedi")', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderPage();
+    for (const letter of ['A', 'B', 'C']) {
+      const select = screen.getByLabelText('Model etiketi (isteğe bağlı)', {
+        selector: `#etiket-${letter}`,
+      });
+      expect(select.tagName).toBe('SELECT');
+      expect(select).toHaveValue('');
+      expect(
+        within(select)
+          .getAllByRole('option')
+          .map((o) => o.textContent),
+      ).toEqual(['Belirtilmedi', 'Claude', 'ChatGPT', 'Gemini']);
+    }
   });
 
   it('seçimleri ve dolu metinleri doğru gövdeyle POST eder (boş yuva atlanır, harf korunur)', async () => {

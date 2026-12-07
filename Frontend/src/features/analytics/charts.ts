@@ -58,7 +58,7 @@ function fill(style: ModelStyle): string | CanvasPattern {
   tile.width = tile.height = 10;
   const g = tile.getContext('2d');
   if (!g) return style.color;
-  g.fillStyle = cssVar('--color-page', '#e2e0d8');
+  g.fillStyle = cssVar('--color-surface', '#ffffff');
   g.fillRect(0, 0, 10, 10);
   g.strokeStyle = g.fillStyle = style.color;
   g.lineWidth = 2;

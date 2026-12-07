@@ -5,6 +5,8 @@ import { GENRES } from '../features/compare/data';
 import { About } from '../features/rubric/About';
 import { STATUS_LABEL, rubricsOfGenre, type Rubric } from '../features/rubric/data';
 import { RubricView } from '../features/rubric/RubricView';
+import { Marker } from '../components/Marker';
+import { PageHeader } from '../components/PageHeader';
 import { ApiError, apiRequest } from '../lib/api';
 
 export function RubricPage() {
@@ -20,22 +22,24 @@ export function RubricPage() {
   const rubric = ofGenre.find((r) => r.version === version) ?? ofGenre[0];
 
   return (
-    <div className="space-y-10">
-      <section className="py-6 text-center" aria-labelledby="sayfa-baslik">
-        <h1 id="sayfa-baslik" className="text-4xl sm:text-5xl">
-          Rubrik ve Hakkında
-        </h1>
-        <p className="text-muted mx-auto mt-3 max-w-2xl text-lg">
-          Metinlerin hangi ölçütlerle puanlandığını ve projenin yöntemini inceleyin.
-        </p>
-      </section>
+    <div className="page space-y-10">
+      <PageHeader
+        eyebrow="Ölçütler ve yöntem"
+        title={
+          <>
+            <Marker>Rubrik</Marker> ve Hakkında
+          </>
+        }
+      >
+        Metinlerin hangi ölçütlerle puanlandığını ve projenin yöntemini inceleyin.
+      </PageHeader>
 
       <section aria-labelledby="rubrik-baslik" className="space-y-6">
         <h2 id="rubrik-baslik" className="text-3xl">
           Rubrik
         </h2>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="toolbar justify-between">
           <div role="group" aria-label="Tür" className="flex flex-wrap gap-2">
             {GENRES.map((g) => (
               <button

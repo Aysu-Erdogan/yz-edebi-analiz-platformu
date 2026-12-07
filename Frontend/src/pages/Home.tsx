@@ -1,48 +1,9 @@
 import { animate, stagger } from 'animejs';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-
-/** Hareket ancak tarayıcı destekliyorsa ve kullanıcı "hareketi azalt" demediyse; testlerde (jsdom) hep kapalı. */
-const canAnimate = () =>
-  typeof window.matchMedia === 'function' &&
-  typeof IntersectionObserver === 'function' &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/**
- * Fosforlu kalem vurgusu: sarı bantlı, yazısı görünmez bir kopya metnin arkasında durur; anime.js kopyanın
- * görünen alanını soldan sağa açar. Hareket yoksa bant baştan tam görünür. Satır sonunda bölünmez (kısa metin için).
- */
-function Marker({ children }: { children: string }) {
-  const ink = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const el = ink.current;
-    if (!el || !canAnimate()) return undefined;
-    el.style.clipPath = 'inset(0 100% 0 0)';
-    const anim = animate(el, {
-      clipPath: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'],
-      duration: 1000,
-      delay: 450,
-      ease: 'inOutQuart',
-    });
-    return () => {
-      anim.revert();
-      el.style.clipPath = '';
-    };
-  }, []);
-  return (
-    <mark className="relative inline-block bg-transparent whitespace-nowrap text-inherit">
-      <span
-        ref={ink}
-        aria-hidden="true"
-        className="highlight pointer-events-none absolute top-0 left-0 text-transparent select-none"
-      >
-        {children}
-      </span>
-      <span className="relative">{children}</span>
-    </mark>
-  );
-}
+import { Marker } from '../components/Marker';
+import { canAnimate } from '../lib/motion';
 
 const LITERARY = [
   'Şiir',
@@ -377,9 +338,7 @@ export function Home() {
                 <br />
                 toprağa eğilip adını fısıldıyor;
                 <br />
-                <mark className="highlight bg-transparent text-inherit">
-                  rüzgâr bir mektup gibi açıyor yaprakları,
-                </mark>
+                <Marker onView>rüzgâr bir mektup gibi açıyor yaprakları,</Marker>
                 <br />
                 her satırında yeniden başlayan bir mevsim.
               </p>

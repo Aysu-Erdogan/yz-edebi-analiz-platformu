@@ -6,9 +6,13 @@ import { Link } from 'react-router-dom';
  */
 export function About() {
   return (
-    <section aria-labelledby="hakkinda-baslik" className="space-y-8">
-      <div>
-        <h2 id="hakkinda-baslik" className="text-3xl">
+    <section
+      aria-labelledby="hakkinda-baslik"
+      className="border-line grid gap-x-14 gap-y-10 border-t pt-16 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+    >
+      <div className="self-start md:sticky md:top-28 md:col-start-1 md:row-span-3 md:row-start-1">
+        <p className="eyebrow">Proje</p>
+        <h2 id="hakkinda-baslik" className="mt-3 text-4xl">
           Hakkında
         </h2>
         <p className="mt-2 max-w-3xl text-lg">
@@ -18,7 +22,7 @@ export function About() {
         </p>
       </div>
 
-      <div>
+      <div className="md:col-start-2">
         <h3 className="text-2xl">Yöntem</h3>
         <ol className="mt-3 max-w-3xl list-decimal space-y-3 pl-6">
           <li>
@@ -39,7 +43,7 @@ export function About() {
         </ol>
       </div>
 
-      <div>
+      <div className="md:col-start-2">
         <h3 className="text-2xl">Sınırlılıklar</h3>
         <ul className="mt-3 max-w-3xl list-disc space-y-3 pl-6">
           <li>
@@ -59,7 +63,7 @@ export function About() {
         </ul>
       </div>
 
-      <div>
+      <div className="md:col-start-2">
         <h3 className="text-2xl">Veri ve gizlilik</h3>
         <ul className="mt-3 max-w-3xl list-disc space-y-3 pl-6">
           <li>

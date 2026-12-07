@@ -27,7 +27,7 @@ Chart.register(
   Tooltip,
 );
 Chart.defaults.font.family = "'Inter Variable', 'Inter', system-ui, sans-serif";
-Chart.defaults.color = '#35281e';
+Chart.defaults.color = '#281a1c';
 
 interface ChartCanvasProps {
   /** Çağıran `useMemo` ile sabit tutar: yapılandırma değişince grafik yeniden çizilir. */

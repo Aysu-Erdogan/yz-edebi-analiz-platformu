@@ -65,11 +65,12 @@ export function TextDetail() {
   const g = t.generation;
 
   return (
-    <div className="space-y-8">
+    <div className="page space-y-8">
       <Back />
 
-      <section aria-labelledby="sayfa-baslik" className="space-y-2">
-        <h1 id="sayfa-baslik" className="text-4xl sm:text-5xl">
+      <section aria-labelledby="sayfa-baslik" className="max-w-3xl space-y-3">
+        <p className="eyebrow">Kütüphane</p>
+        <h1 id="sayfa-baslik" className="text-4xl leading-[1.12] sm:text-5xl lg:text-6xl">
           Metin #{t.id}
         </h1>
         <p className="text-muted text-lg">

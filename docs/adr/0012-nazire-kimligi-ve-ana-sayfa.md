@@ -28,4 +28,4 @@ F3'te dört sayfa Yön C ile kodlandı (ADR 0008). Kullanıcı sonucu "çok düz
 
 - Model renkleri (#b84f00 turuncu, #00785a yeşil, #a8508a pembe) değişmedi; 1. modelin turuncusu yeni eylem turuncusuna yakın. Grafiklerde karışıklık yaratıp yaratmadığı Analiz sayfası yeniden tasarlanırken değerlendirilecek **[TODO]**.
 - Üretim paketi 511 kB'tan 579 kB'a büyüdü (anime.js, TechText, Lora); rota bazlı kod bölme hâlâ yapılacak **[TODO]**.
-- Diğer dört sayfanın düzeni değişmedi, yalnızca renk ve başlık yazı tipi yeni kimliğe geçti.
+- **Diğer dört sayfa (8 Aralık 2026)** ana sayfanın diline çekildi: ortak sayfa başlığı (`PageHeader`: küçük etiket, serif h1, fosforlu kalemle işaretli sözcük, açıklama), beyaz özet kartları (`.stat`), süzgeç çubuğu (`.toolbar`), makale tarzı tablo (dolgusuz başlık, üstte ve altta koyu çizgi), mavi ısı tablosu, Hakkında bölümü iki sütun, sayfa açılışında bölümlerin sırayla gelmesi. Sayfa içeriği, h1 adları ve rotalar değişmedi; 1280 ve 390 pikselde 5 sayfada axe 0 ihlal. Karşılaştır sonuç görünümü gerçek tarayıcıda görülmedi (ücretli çağrı gerekir), yalnızca testlerle denendi.

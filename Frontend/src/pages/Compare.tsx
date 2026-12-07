@@ -4,6 +4,7 @@ import { genreLabel } from '../features/analytics/data';
 import {
   GENRES,
   MAX_BODY_LENGTH,
+  MODELS,
   SLOT_LETTERS,
   THEMES,
   buildRequest,
@@ -12,6 +13,8 @@ import {
   type Slot,
 } from '../features/compare/data';
 import { ResultView } from '../features/compare/ResultView';
+import { Marker } from '../components/Marker';
+import { PageHeader } from '../components/PageHeader';
 import { ApiError, apiRequest } from '../lib/api';
 
 const emptySlots = (): Slot[] => SLOT_LETTERS.map(() => ({ label: '', body: '' }));
@@ -44,19 +47,14 @@ export function Compare() {
   }
 
   return (
-    <div className="space-y-8">
-      <section className="py-6 text-center" aria-labelledby="sayfa-baslik">
-        <h1 id="sayfa-baslik" className="text-4xl sm:text-5xl">
-          Karşılaştır
-        </h1>
-        <p className="text-muted mx-auto mt-3 max-w-2xl text-lg">
-          Aynı komutla yazdırdığınız iki ya da üç metni yapıştırın; sabit yapay zekâ hakem rubrikle
-          puanlasın, farkı kriter kriter görün. Hakem, metnin hangi modelden geldiğini görmez.
-        </p>
-      </section>
+    <div className="page space-y-8">
+      <PageHeader eyebrow="Metinleri puanlat" title={<Marker>Karşılaştır</Marker>}>
+        Aynı komutla yazdırdığınız iki ya da üç metni yapıştırın; sabit yapay zekâ hakem rubrikle
+        puanlasın, farkı kriter kriter görün. Hakem, metnin hangi modelden geldiğini görmez.
+      </PageHeader>
 
       <form onSubmit={submit} noValidate className="space-y-6">
-        <div className="flex flex-wrap gap-4">
+        <div className="toolbar">
           <label className="flex items-center gap-2">
             Tür
             <select className="field" value={genre} onChange={(e) => setGenre(e.target.value)}>
@@ -89,14 +87,19 @@ export function Compare() {
                   <label htmlFor={`etiket-${letter}`} className="mb-1 block text-sm font-semibold">
                     Model etiketi (isteğe bağlı)
                   </label>
-                  <input
+                  <select
                     id={`etiket-${letter}`}
                     className="field w-full"
-                    maxLength={128}
-                    placeholder="Örn. ChatGPT"
                     value={slot.label}
                     onChange={(e) => setSlot(i, { label: e.target.value })}
-                  />
+                  >
+                    <option value="">Belirtilmedi</option>
+                    {MODELS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label htmlFor={`metin-${letter}`} className="mb-1 block text-sm font-semibold">

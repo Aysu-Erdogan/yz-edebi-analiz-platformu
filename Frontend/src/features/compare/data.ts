@@ -7,6 +7,8 @@ export const MAX_BODY_LENGTH = 20_000;
 export const THEMES = ['Aşk', 'Doğa', 'Teknoloji'] as const;
 export const GENRES = ['siir', 'hikaye', 'deneme'] as const;
 export const SLOT_LETTERS = ['A', 'B', 'C'] as const;
+/** Metni hangi modelin yazdığı (isteğe bağlı etiket); serbest metin yok, yalnızca projedeki üç model. */
+export const MODELS = ['Claude', 'ChatGPT', 'Gemini'] as const;
 
 export interface ComparisonRequest {
   genre: string;

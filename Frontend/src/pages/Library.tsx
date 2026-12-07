@@ -14,6 +14,8 @@ import {
   type Source,
   type TextSummary,
 } from '../features/library/data';
+import { Marker } from '../components/Marker';
+import { PageHeader } from '../components/PageHeader';
 import { ApiError, apiRequest } from '../lib/api';
 
 export function Library() {
@@ -28,18 +30,23 @@ export function Library() {
   if (filters.theme && !themes.includes(filters.theme)) themes.push(filters.theme);
 
   return (
-    <div className="space-y-8">
-      <section className="py-6 text-center" aria-labelledby="sayfa-baslik">
-        <h1 id="sayfa-baslik" className="text-4xl sm:text-5xl">
-          Üretim ve Kütüphane
-        </h1>
-        <p className="text-muted mx-auto mt-3 max-w-2xl text-lg">
-          Modellerin ürettiği ve elle girilen tüm metinler: süzün, okuyun, hakemin puanlarını ve
-          gerekçelerini görün.
-        </p>
-      </section>
+    <div className="page space-y-8">
+      <PageHeader
+        eyebrow="Üretilen metinler"
+        title={
+          <>
+            Üretim ve <Marker>Kütüphane</Marker>
+          </>
+        }
+      >
+        Modellerin ürettiği ve elle girilen tüm metinler: süzün, okuyun, hakemin puanlarını ve
+        gerekçelerini görün.
+      </PageHeader>
 
-      <section aria-labelledby="uretim-baslik" className="card">
+      <section
+        aria-labelledby="uretim-baslik"
+        className="border-info/30 bg-info/5 rounded-(--radius-card) border p-6"
+      >
         <h2 id="uretim-baslik" className="text-2xl">
           Üretim
         </h2>
@@ -57,7 +64,7 @@ export function Library() {
           Kütüphane
         </h2>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="toolbar">
           <label className="flex items-center gap-2">
             Tür
             <select
@@ -145,46 +152,48 @@ export function Library() {
         )}
 
         {texts.isSuccess && texts.data.length > 0 && (
-          <ScrollRegion label="Metin kütüphanesi">
-            <table className="table-plain">
-              <caption className="sr-only">Metin kütüphanesi</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Metin</th>
-                  <th scope="col">Tür</th>
-                  <th scope="col">Tema</th>
-                  <th scope="col">Yazar</th>
-                  <th scope="col">Kaynak</th>
-                  <th scope="col" className="num">
-                    Sözcük
-                  </th>
-                  <th scope="col" className="num">
-                    Puanlama
-                  </th>
-                  <th scope="col">Özet</th>
-                </tr>
-              </thead>
-              <tbody>
-                {texts.data.map((t) => (
-                  <tr key={t.id}>
-                    <th scope="row">
-                      {/* Erişilebilir ad görünen "#4" metnini içerir (WCAG 2.5.3, ses komutuyla seçilebilsin). */}
-                      <Link to={`/uretim/${t.id}`} aria-label={`Metin #${t.id}`}>
-                        #{t.id}
-                      </Link>
+          <div className="border-line bg-surface rounded-2xl border p-4 shadow-[0_8px_24px_rgb(40_26_28/0.04)]">
+            <ScrollRegion label="Metin kütüphanesi">
+              <table className="table-plain">
+                <caption className="sr-only">Metin kütüphanesi</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Metin</th>
+                    <th scope="col">Tür</th>
+                    <th scope="col">Tema</th>
+                    <th scope="col">Yazar</th>
+                    <th scope="col">Kaynak</th>
+                    <th scope="col" className="num">
+                      Sözcük
                     </th>
-                    <td>{genreLabel(t.genre)}</td>
-                    <td>{t.theme}</td>
-                    <td>{writerName(t)}</td>
-                    <td>{SOURCE_LABEL[t.source]}</td>
-                    <td className="num">{t.wordCount}</td>
-                    <td className="num">{t.succeededEvaluations}</td>
-                    <td className="min-w-64 font-serif text-base">{t.excerpt}</td>
+                    <th scope="col" className="num">
+                      Puanlama
+                    </th>
+                    <th scope="col">Özet</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollRegion>
+                </thead>
+                <tbody>
+                  {texts.data.map((t) => (
+                    <tr key={t.id}>
+                      <th scope="row">
+                        {/* Erişilebilir ad görünen "#4" metnini içerir (WCAG 2.5.3, ses komutuyla seçilebilsin). */}
+                        <Link to={`/uretim/${t.id}`} aria-label={`Metin #${t.id}`}>
+                          #{t.id}
+                        </Link>
+                      </th>
+                      <td>{genreLabel(t.genre)}</td>
+                      <td>{t.theme}</td>
+                      <td>{writerName(t)}</td>
+                      <td>{SOURCE_LABEL[t.source]}</td>
+                      <td className="num">{t.wordCount}</td>
+                      <td className="num">{t.succeededEvaluations}</td>
+                      <td className="min-w-64 font-serif text-base">{t.excerpt}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
+          </div>
         )}
       </section>
     </div>

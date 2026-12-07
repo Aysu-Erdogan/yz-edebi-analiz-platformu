@@ -44,13 +44,13 @@ export function ResultView({ result }: { result: ComparisonResult }) {
         className={`grid gap-4 ${result.items.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
       >
         {result.items.map((item, i) => (
-          <li key={item.textId} className="card-dark">
-            <p className="font-bold">{names[i]}</p>
+          <li key={item.textId} className="stat">
+            <p className="text-muted font-semibold">{names[i]}</p>
             {item.status === 'succeeded' ? (
               <>
-                <b className="block text-4xl leading-tight font-extrabold">
+                <b>
                   {one.format(item.totalScore)}
-                  <span className="text-lg font-semibold"> / 100</span>
+                  <span className="font-sans text-lg font-semibold"> / 100</span>
                 </b>
                 {bestTotal.includes(i) && result.items.length > 1 && (
                   <p className="mt-1 text-sm font-bold">★ En yüksek toplam puan</p>

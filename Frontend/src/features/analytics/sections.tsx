@@ -64,7 +64,7 @@ export function HeatTableView({ heat, caption }: { heat: HeatTable; caption: str
                   style={
                     cell
                       ? {
-                          backgroundColor: `rgb(53 40 30 / ${heatAlpha(cell.mean, heat.min, heat.max)})`,
+                          backgroundColor: `rgb(33 135 212 / ${heatAlpha(cell.mean, heat.min, heat.max)})`,
                         }
                       : undefined
                   }
