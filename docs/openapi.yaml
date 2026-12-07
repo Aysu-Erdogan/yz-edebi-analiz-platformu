@@ -410,6 +410,55 @@ paths:
       responses:
         '200':
           description: Değerlendirme listesi
+  /generations/preview:
+    post:
+      tags: [Üretim]
+      summary: Seçilen modele metin yazdır (kaydedilmez)
+      description: |
+        Karşılaştır sayfasındaki "yazdır": son "generate" şablonu tür ve temayla doldurulur, seçilen sağlayıcının
+        etkin tek modeline sorulur, metin geri verilir. HİÇBİR ŞEY KAYDEDİLMEZ (`generations`/`texts` yok), yani
+        ziyaretçi denemeleri araştırma verisine karışmaz; metin sonra `POST /comparisons` ile "elle girilen"
+        olarak kaydedilip puanlanır. Hakem sağlayıcısı (`deepseek`) kabul edilmez. GERÇEK, ÜCRETLİ çağrı yapar;
+        tahmini en yüksek maliyet $0,25'i aşıyorsa ya da model fiyatı bilinmiyorsa çağrı yapılmaz. Yönetici girişi
+        ve hız sınırı F4'te gelene kadar herkese açıktır.
+      x-status: implemented
+      operationId: previewGeneration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [genre, theme, provider]
+              properties:
+                genre: { $ref: '#/components/schemas/Genre' }
+                theme: { type: string, minLength: 1, maxLength: 32, description: Tek satır }
+                provider: { type: string, enum: [anthropic, openai, google] }
+      responses:
+        '200':
+          description: Yazılan metin
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [provider, model, text, inputTokens, outputTokens, costUsd]
+                        properties:
+                          provider: { type: string, enum: [anthropic, openai, google] }
+                          model: { type: string, example: Claude Sonnet 5.5 }
+                          text: { type: string }
+                          inputTokens: { type: integer }
+                          outputTokens: { type: integer }
+                          costUsd: { type: [number, 'null'] }
+        '400':
+          $ref: '#/components/responses/Error'
+        '503':
+          $ref: '#/components/responses/Error'
   /comparisons:
     post:
       tags: [Değerlendirme]

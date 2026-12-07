@@ -47,7 +47,7 @@ describe('POST /comparisons', () => {
     const service = real.createComparisonService({
       texts: { createManual: vi.fn() },
       evaluation: { evaluate: vi.fn() },
-      models: { findByIds: vi.fn(), findByModelIds: vi.fn() },
+      models: { findByIds: vi.fn(), findByModelIds: vi.fn(), findActiveByProvider: vi.fn() },
       rubrics: {} as never,
       providers: { get: vi.fn() },
       judgeModel: 'x',

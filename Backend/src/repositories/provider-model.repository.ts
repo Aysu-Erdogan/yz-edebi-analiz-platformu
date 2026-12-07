@@ -16,4 +16,6 @@ export interface ProviderModelRepository {
   findByIds(ids: number[]): Promise<ProviderModelRecord[]>;
   /** Sağlayıcıdaki model adına göre (örn. `claude-sonnet-5-5`); aynı ad iki sağlayıcıda varsa ikisi de gelir. */
   findByModelIds(modelIds: string[]): Promise<ProviderModelRecord[]>;
+  /** Sağlayıcının yalnızca açık (`active`) modelleri, kimlik sırasıyla. */
+  findActiveByProvider(provider: ProviderId): Promise<ProviderModelRecord[]>;
 }

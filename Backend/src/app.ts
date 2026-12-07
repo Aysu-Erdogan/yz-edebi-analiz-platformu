@@ -9,11 +9,13 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import type { ExportRepository } from './repositories/export.repository.js';
 import { createAnalyticsRouter } from './routes/analytics.js';
 import { createComparisonsRouter } from './routes/comparisons.js';
+import { createGenerationPreviewRouter } from './routes/generation-preview.js';
 import { createHealthRouter } from './routes/health.js';
 import { createRubricsRouter } from './routes/rubrics.js';
 import { createTextsRouter } from './routes/texts.js';
 import type { TextLibraryRepository } from './repositories/text-library.repository.js';
 import type { ComparisonService } from './services/comparison.service.js';
+import type { GenerationPreviewService } from './services/generation-preview.service.js';
 import type { RubricService } from './services/rubric.service.js';
 
 export interface AppDeps {
@@ -28,6 +30,8 @@ export interface AppDeps {
   exports?: ExportRepository;
   /** Karşılaştır servisi. Tanımsızsa (veritabanı yok) karşılaştırma ucu açılmaz. */
   comparisons?: ComparisonService;
+  /** Karşılaştır'daki "yazdır" servisi (kayıt yazmaz). Tanımsızsa (veritabanı yok) uç açılmaz. */
+  previews?: GenerationPreviewService;
   /** Metin kütüphanesi (okuma). Tanımsızsa (veritabanı yok) metin uçları açılmaz. */
   texts?: TextLibraryRepository;
 }
@@ -41,6 +45,7 @@ export function createApp({
   rubrics,
   exports,
   comparisons,
+  previews,
   texts,
 }: AppDeps): Express {
   const app = express();
@@ -77,6 +82,7 @@ export function createApp({
   if (rubrics) api.use(createRubricsRouter(rubrics));
   if (exports) api.use(createAnalyticsRouter(exports));
   if (comparisons) api.use(createComparisonsRouter(comparisons));
+  if (previews) api.use(createGenerationPreviewRouter(previews));
   if (texts) api.use(createTextsRouter(texts));
   app.use('/api/v1', api);
 

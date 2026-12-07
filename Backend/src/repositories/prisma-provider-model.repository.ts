@@ -41,6 +41,14 @@ export class PrismaProviderModelRepository implements ProviderModelRepository {
     return rows.map(toRecord);
   }
 
+  async findActiveByProvider(provider: ProviderId): Promise<ProviderModelRecord[]> {
+    const rows = await this.db.providerModel.findMany({
+      where: { provider, active: true },
+      orderBy: { id: 'asc' },
+    });
+    return rows.map(toRecord);
+  }
+
   async findByModelIds(modelIds: string[]): Promise<ProviderModelRecord[]> {
     const rows = await this.db.providerModel.findMany({
       where: { modelId: { in: modelIds } },

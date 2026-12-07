@@ -76,6 +76,7 @@ function setup(
   const models = {
     findByIds: vi.fn(async () => []),
     findByModelIds: vi.fn(async () => options.models ?? [judge]),
+    findActiveByProvider: vi.fn(async () => []),
   };
   const providers = { get: vi.fn(options.providers ?? (() => ({}) as LLMProvider)) };
   const getActiveRubric = vi.fn(options.rubrics ?? (async () => rubric));
