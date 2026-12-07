@@ -134,6 +134,19 @@
   animation-delay: calc(60ms + var(--i, 0) * 45ms);
 }
 
+.menu-out {
+  transform-origin: top center;
+  pointer-events: none;
+  animation: menu-out 0.22s cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
 @keyframes menu-in {
   from {
     opacity: 0;

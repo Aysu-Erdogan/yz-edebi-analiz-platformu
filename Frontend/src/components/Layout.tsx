@@ -19,6 +19,11 @@ function pageTitle(pathname: string): string {
   return item?.label ?? 'Sayfa bulunamadı';
 }
 
+/** Animasyon ancak tarayıcı destekliyorsa ve "hareketi azalt" kapalıysa; testlerde (jsdom) hep kapalı. */
+const canAnimate = () =>
+  typeof window.matchMedia === 'function' &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex h-10 items-center rounded-full px-4 text-[15px] no-underline transition-colors ${
     isActive ? 'bg-soft text-ink font-semibold' : 'text-ink hover:bg-soft hover:text-info-ink'
@@ -29,7 +34,9 @@ export function Layout() {
   const mainRef = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
   const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // "closing": menü kayarak kapanıyor, animasyon bitince sayfadan kalkar.
+  const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed');
+  const menuOpen = menu === 'open';
   const isHome = pathname === '/';
 
   // Tek sayfa uygulamasında sayfa yenilenmez: başlık sayfayı anlatmalı (WCAG 2.4.2) ve sayfa değişince odak
@@ -49,15 +56,17 @@ export function Layout() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Hareket kapalıysa (ya da testlerde) animasyon beklenmez, menü hemen kalkar.
+  const closeMenu = () =>
+    setMenu((m) => (m === 'open' ? (canAnimate() ? 'closing' : 'closed') : m));
+
   // Telefon menüsü Esc ile kapanır.
   useEffect(() => {
     if (!menuOpen) return undefined;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeMenu();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
-
-  const closeMenu = () => setMenuOpen(false);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -102,7 +111,7 @@ export function Layout() {
             aria-expanded={menuOpen}
             aria-controls="mobil-menu"
             aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => (menuOpen ? closeMenu() : setMenu('open'))}
           >
             {/* Üç çizgi: açılınca üstteki ve alttaki dönerek çarpı olur, ortadaki kaybolur. */}
             <span aria-hidden="true" className="relative block h-3.5 w-[18px]">
@@ -123,11 +132,14 @@ export function Layout() {
               />
             </span>
           </button>
-          {menuOpen && (
+          {menu !== 'closed' && (
             <nav
               id="mobil-menu"
               aria-label="Mobil menü"
-              className="menu-in border-line bg-surface absolute top-[4.5rem] right-0 left-0 rounded-3xl border p-2 shadow-lg lg:hidden"
+              onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget && menu === 'closing') setMenu('closed');
+              }}
+              className={`${menu === 'closing' ? 'menu-out' : 'menu-in'} border-line bg-surface absolute top-[4.5rem] right-0 left-0 rounded-3xl border p-2 shadow-lg lg:hidden`}
             >
               <ul>
                 {NAV_ITEMS.map((item, i) => (
