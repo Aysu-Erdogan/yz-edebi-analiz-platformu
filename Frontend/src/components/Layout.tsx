@@ -79,7 +79,7 @@ export function Layout() {
           <Link
             to="/"
             aria-label="Nazire, ana sayfa"
-            className="text-ink block h-10 w-32 shrink-0 no-underline"
+            className="text-ink block h-12 w-36 shrink-0 no-underline"
             onClick={closeMenu}
           >
             <Brand />
