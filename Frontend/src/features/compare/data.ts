@@ -3,6 +3,8 @@
  * Anahtarlar backend'in yanıtıyla aynıdır (docs/openapi.yaml).
  */
 
+import type { Profile } from '../analytics/data';
+
 export const MAX_BODY_LENGTH = 20_000;
 export const THEMES = ['Aşk', 'Doğa', 'Teknoloji'] as const;
 export const GENRES = ['siir', 'hikaye', 'deneme'] as const;
@@ -54,6 +56,41 @@ export interface ComparisonResult {
 export interface Slot {
   label: string;
   body: string;
+}
+
+/** Aynı ad birden çok metinde geçiyorsa ("Claude" iki yuvada) grafikte ayırt edilsin diye sıra numarası eklenir. */
+export function uniqueNames(names: string[]): string[] {
+  return names.map((name, i) =>
+    names.filter((n) => n === name).length > 1 ? `${name} ${i + 1}` : name,
+  );
+}
+
+/**
+ * Radar grafiğinin girdisi: başarılı her metin bir çokgen (ham kriter puanı), eksenler rubrik kriterleri.
+ * `authors` yalnızca başarılı metinlerdir (gösterge ve çokgenlerin işaretleri aynı sıradan gelir; çokgensiz ad görünmez).
+ */
+export function radarInput(
+  result: ComparisonResult,
+  names: string[],
+): { profile: Profile; authors: string[] } {
+  const all = uniqueNames(names);
+  const authors = all.filter((_, i) => result.items[i]?.status === 'succeeded');
+  const profile: Profile = {
+    kapsam: `tür ${result.genre}`,
+    kriterler: result.rubric.criteria.map((c) => c.key),
+    gruplar: result.items.flatMap((item, i) =>
+      item.status === 'succeeded'
+        ? [
+            {
+              anahtar: all[i]!,
+              n: 1,
+              ortalamalar: Object.fromEntries(item.scores.map((s) => [s.key, s.score])),
+            },
+          ]
+        : [],
+    ),
+  };
+  return { profile, authors };
 }
 
 /** Boş bırakılan alanlar atlanır; etiketi boş olan metin "Metin A/B/C" adını alır (yuvanın harfi korunur). */

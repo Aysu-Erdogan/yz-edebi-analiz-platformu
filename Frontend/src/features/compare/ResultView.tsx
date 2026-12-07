@@ -1,7 +1,10 @@
 import { ScrollRegion } from '../../components/ScrollRegion';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { radarConfig } from '../analytics/charts';
+import { ChartCanvas } from '../analytics/ChartCanvas';
 import { genreLabel } from '../analytics/data';
-import { bestIndexes, rawScore, weightPercents, type ComparisonResult } from './data';
+import { ModelLegend } from '../analytics/sections';
+import { bestIndexes, radarInput, rawScore, weightPercents, type ComparisonResult } from './data';
 
 const one = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
@@ -21,6 +24,21 @@ export function ResultView({ result }: { result: ComparisonResult }) {
   // klavye kullanıcısı sonuca iner (sonuç yalnızca başarıdan sonra bağlanır, her yeni sonuçta yeniden).
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
+
+  // Başarılı metinlerin kriter profili (radar). Grafiğin altında ayrı tablo yok: kriter tablosu aynı veriyi gösterir.
+  const radar = useMemo(() => {
+    const { profile, authors } = radarInput(result, names);
+    const labelOf = (key: string) =>
+      result.rubric.criteria.find((c) => c.key === key)?.label ?? key;
+    return {
+      authors,
+      // Radar en az 3 eksen ister; 2 eksende çokgen düz bir çizgiye çöker.
+      hasData: profile.gruplar.length > 0 && profile.kriterler.length >= 3,
+      config: radarConfig(profile, authors, labelOf, result.rubric.scale.max),
+    };
+    // names, result'tan türetilir; yalnızca result değişince yeniden kurulur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   return (
     <section aria-labelledby="sonuc-baslik" className="space-y-6">
@@ -129,6 +147,21 @@ export function ResultView({ result }: { result: ComparisonResult }) {
           </table>
         </ScrollRegion>
       </div>
+
+      {radar.hasData && (
+        <div className="card">
+          <h3 className="text-xl">Kriter profili</h3>
+          <p className="text-muted mb-3">
+            Her metin bir çokgen; puanlar rubrikteki ham ölçektedir (en çok {scaleMax}). Aynı
+            değerler yukarıdaki tabloda yazılıdır.
+          </p>
+          <ModelLegend authors={radar.authors} />
+          <ChartCanvas
+            config={radar.config}
+            label="Radar grafik: puanlanan metinlerin kriter başına ham puanı. Aynı değerler yukarıdaki kriter tablosunda yazılıdır."
+          />
+        </div>
+      )}
 
       <div className="card">
         <h3 className="text-xl">Hakemin gerekçeleri</h3>

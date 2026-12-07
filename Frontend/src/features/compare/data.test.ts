@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bestIndexes, buildRequest, rawScore, weightPercents } from './data';
-import { failedItem, succeededItem } from '../../test/compare-fixture';
+import {
+  bestIndexes,
+  buildRequest,
+  radarInput,
+  rawScore,
+  uniqueNames,
+  weightPercents,
+} from './data';
+import { failedItem, result, succeededItem } from '../../test/compare-fixture';
 
 describe('buildRequest', () => {
   it('boş alanları atlar, metni ve etiketi kırpar', () => {
@@ -74,5 +81,47 @@ describe('rawScore', () => {
   it('başarısız öğe ya da olmayan kriter için null döner (0 sanılmaz)', () => {
     expect(rawScore(failedItem(2, 'B'), 'imge')).toBeNull();
     expect(rawScore(succeededItem(1, 'A', 80, { imge: 4 }), 'ritim')).toBeNull();
+  });
+});
+
+describe('uniqueNames', () => {
+  it('yalnızca yinelenen adlara sıra numarası ekler', () => {
+    expect(uniqueNames(['Claude', 'Gemini', 'Claude'])).toEqual(['Claude 1', 'Gemini', 'Claude 3']);
+    expect(uniqueNames(['A', 'B'])).toEqual(['A', 'B']);
+  });
+});
+
+describe('radarInput', () => {
+  const items = [
+    succeededItem(1, 'ChatGPT', 70, { imge: 3, ritim: 5 }),
+    failedItem(2, 'Claude'),
+    succeededItem(3, 'Gemini', 60, { imge: 3, ritim: 2 }),
+  ];
+
+  it('başarılı her metin bir çokgen olur; eksenler rubrik kriterleri, değerler ham puandır', () => {
+    const { profile, authors } = radarInput(result(items), ['ChatGPT', 'Claude', 'Gemini']);
+    expect(profile.kriterler).toEqual(['imge', 'ritim']);
+    expect(profile.gruplar).toEqual([
+      { anahtar: 'ChatGPT', n: 1, ortalamalar: { imge: 3, ritim: 5 } },
+      { anahtar: 'Gemini', n: 1, ortalamalar: { imge: 3, ritim: 2 } },
+    ]);
+    // Puanlanamayan metin grafikte ve göstergede yer almaz (0 sanılmaz, çokgensiz ad da görünmez).
+    expect(authors).toEqual(['ChatGPT', 'Gemini']);
+  });
+
+  it('aynı etiket iki metinde varsa çokgenler ayrışır', () => {
+    const two = result([
+      succeededItem(1, 'Claude', 70, { imge: 3, ritim: 5 }),
+      succeededItem(2, 'Claude', 80, { imge: 4, ritim: 4 }),
+    ]);
+    const { profile, authors } = radarInput(two, ['Claude', 'Claude']);
+    expect(authors).toEqual(['Claude 1', 'Claude 2']);
+    expect(profile.gruplar.map((g) => g.anahtar)).toEqual(['Claude 1', 'Claude 2']);
+  });
+
+  it('hiçbir metin puanlanmadıysa çokgen yoktur', () => {
+    const none = radarInput(result([failedItem(1, 'A'), failedItem(2, 'B')]), ['A', 'B']);
+    expect(none.profile.gruplar).toEqual([]);
+    expect(none.authors).toEqual([]);
   });
 });

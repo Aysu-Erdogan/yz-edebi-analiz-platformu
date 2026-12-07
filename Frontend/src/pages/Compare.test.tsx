@@ -8,6 +8,23 @@ import { envelope } from '../test/analytics-fixture';
 import { failedItem, result, succeededItem, threeItems } from '../test/compare-fixture';
 import { Compare } from './Compare';
 
+// Chart.js canvas'a çizer, jsdom'da çizemez: etiketli bir kutuyla değiştirilir (grafik özeti gerçek bileşendeki gibi).
+vi.mock('../features/analytics/ChartCanvas', () => ({
+  ChartCanvas: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
+}));
+
+// Radar en az 3 kriter ister; ortak fixture'daki rubrik 2 kriterli olduğu için üçüncü kriter burada eklenir.
+const withThirdCriterion = (items: ReturnType<typeof succeededItem>[]) => {
+  const base = result(items);
+  return {
+    ...base,
+    rubric: {
+      ...base.rubric,
+      criteria: [...base.rubric.criteria, { key: 'dil', label: 'Dil kullanımı', weight: 0.2 }],
+    },
+  };
+};
+
 function renderPage() {
   const client = createQueryClient();
   return render(
@@ -233,7 +250,7 @@ describe('Karşılaştır sayfası', () => {
     expect(section).toHaveTextContent('Taslak rubrik (0.1-taslak)');
 
     // Toplam kartları: yalnızca Claude (85,5) "En yüksek".
-    const cards = within(section).getAllByRole('listitem');
+    const cards = within(section.querySelector('ul')!).getAllByRole('listitem');
     expect(cards.map((c) => c.textContent)).toEqual([
       expect.stringContaining('70,0'),
       expect.stringContaining('85,5'),
@@ -256,6 +273,78 @@ describe('Karşılaştır sayfası', () => {
     ).toEqual(['3 / 5', '5 / 5 (en yüksek)', '3 / 5']);
     const ritim = within(table).getByRole('row', { name: /Ritim ve ahenk/ });
     expect(within(ritim).getAllByRole('cell')[0]).toHaveTextContent('5 / 5 (en yüksek)');
+  });
+
+  it('kriter profili: puanlanan metinler radar grafiğinde, işaretli göstergeyle ve metin özetiyle görünür', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          envelope(
+            withThirdCriterion([
+              succeededItem(11, 'ChatGPT', 70, { imge: 3, ritim: 5, dil: 4 }),
+              succeededItem(12, 'Claude', 85.5, { imge: 5, ritim: 4, dil: 4 }),
+              succeededItem(13, 'Gemini', 60, { imge: 3, ritim: 2, dil: 3 }),
+            ]),
+          ),
+        ),
+      ),
+    );
+    renderPage();
+    await fill('A', 'bir');
+    await fill('B', 'iki');
+    await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
+
+    const section = await screen.findByRole('region', { name: 'Sonuç' });
+    expect(within(section).getByRole('heading', { name: 'Kriter profili' })).toBeInTheDocument();
+    expect(
+      within(section).getByRole('img', { name: /Radar grafik.*kriter tablosunda/ }),
+    ).toBeInTheDocument();
+    const legend = within(section).getByRole('list', { name: 'Modeller' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      expect.stringContaining('ChatGPT'),
+      expect.stringContaining('Claude'),
+      expect.stringContaining('Gemini'),
+    ]);
+  });
+
+  it('rubrik 3 kriterden azsa radar çizilmez (iki eksende çokgen çizgiye çöker)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(envelope(threeItems))),
+    );
+    renderPage();
+    await fill('A', 'bir');
+    await fill('B', 'iki');
+    await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
+
+    const section = await screen.findByRole('region', { name: 'Sonuç' });
+    expect(
+      within(section).queryByRole('heading', { name: 'Kriter profili' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hiçbir metin puanlanamadıysa boş bir grafik kartı gösterilmez', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(envelope(result([failedItem(1, 'ChatGPT'), failedItem(2, 'Claude')]))),
+      ),
+    );
+    renderPage();
+    await fill('A', 'bir');
+    await fill('B', 'iki');
+    await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
+
+    const section = await screen.findByRole('region', { name: 'Sonuç' });
+    expect(
+      within(section).queryByRole('heading', { name: 'Kriter profili' }),
+    ).not.toBeInTheDocument();
+    expect(within(section).queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('maliyet bilinmiyorsa (fiyatsız model) maliyet satırı hiç görünmez, 0 yazılmaz', async () => {
