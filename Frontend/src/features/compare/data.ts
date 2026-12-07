@@ -12,6 +12,27 @@ export const SLOT_LETTERS = ['A', 'B', 'C'] as const;
 /** Metni hangi modelin yazdığı (isteğe bağlı etiket); serbest metin yok, yalnızca projedeki üç model. */
 export const MODELS = ['Claude', 'ChatGPT', 'Gemini'] as const;
 
+/**
+ * "Yazdır" ucuna giden sağlayıcı. Hakem sağlayıcısı (deepseek) yok: yazarlar yalnızca yazar (ADR 0011).
+ * Hangi modelin kullanılacağını sunucu bulur (model listesi veridir, ADR 0010).
+ */
+export const WRITER_PROVIDER = {
+  Claude: 'anthropic',
+  ChatGPT: 'openai',
+  Gemini: 'google',
+} as const satisfies Record<(typeof MODELS)[number], string>;
+
+/** `POST /generations/preview` yanıtı: yazılan metin; sunucuda kaydedilmez. */
+export interface PreviewResult {
+  provider: string;
+  /** Modelin görünen adı (örn. "Claude Sonnet 5.5"). */
+  model: string;
+  text: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number | null;
+}
+
 export interface ComparisonRequest {
   genre: string;
   theme: string;

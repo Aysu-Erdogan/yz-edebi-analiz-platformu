@@ -443,3 +443,145 @@ describe('Karşılaştır sayfası', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+// "Yazdır": metni sitenin içinden seçili modele yazdırır (sunucu kaydetmez); sonra mevcut Karşılaştır puanlar.
+describe('Karşılaştır sayfası: yazdır', () => {
+  const previewData = (text: string, costUsd: number | null = 0.0007) => ({
+    provider: 'anthropic',
+    model: 'Claude Sonnet 5.5',
+    text,
+    inputTokens: 100,
+    outputTokens: 50,
+    costUsd,
+  });
+  const card = (letter: string) =>
+    screen.getByRole('heading', { name: `Metin ${letter}` }).closest('.card') as HTMLElement;
+  const textOf = (letter: string) => screen.getByLabelText(`Metin ${letter} içeriği`);
+  const pick = (letter: string, label: string) =>
+    userEvent.selectOptions(within(card(letter)).getByRole('combobox'), label);
+
+  it('Bu modele yazdır: istek tür, tema ve sağlayıcıyla gider, metin alana dolar, maliyet yazılır', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(envelope(previewData('Yaprak düşer.'))));
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tür' }), 'hikaye');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tema' }), 'Doğa');
+    await pick('A', 'Claude');
+    await userEvent.click(within(card('A')).getByRole('button', { name: 'Bu modele yazdır' }));
+
+    await waitFor(() => expect(textOf('A')).toHaveValue('Yaprak düşer.'));
+    expect(post(fetchMock)).toHaveLength(1);
+    expect(String(post(fetchMock)[0]![0])).toContain('/generations/preview');
+    expect(bodyOf(post(fetchMock)[0]!)).toEqual({
+      genre: 'hikaye',
+      theme: 'Doğa',
+      provider: 'anthropic',
+    });
+    expect(within(card('A')).getByText(/Claude Sonnet 5\.5 yazdı/)).toHaveTextContent('≈ $0,0007');
+  });
+
+  it('model seçili değilse yazdır düğmesi devre dışıdır ve nedeni yazılıdır', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    const button = within(card('A')).getByRole('button', { name: 'Bu modele yazdır' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(within(card('A')).getByText('Önce model seçin')).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('dolu alanı ezmeden önce onay sorar; vazgeçilirse metin korunur ve istek yapılmaz', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(envelope(previewData('Yeni metin.'))));
+    vi.stubGlobal('fetch', fetchMock);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPage();
+    await fill('A', 'Benim metnim', 'Claude');
+    const button = within(card('A')).getByRole('button', { name: 'Bu modele yazdır' });
+
+    await userEvent.click(button);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(post(fetchMock)).toHaveLength(0);
+    expect(textOf('A')).toHaveValue('Benim metnim');
+
+    confirm.mockReturnValue(true);
+    await userEvent.click(button);
+    await waitFor(() => expect(textOf('A')).toHaveValue('Yeni metin.'));
+    expect(post(fetchMock)).toHaveLength(1);
+  });
+
+  it('Üç modele de yazdır: etiketler Claude, ChatGPT, Gemini olur, üç istek gider, alanlar dolar', async () => {
+    const byProvider: Record<string, string> = {
+      anthropic: 'Claude yazdı.',
+      openai: 'GPT yazdı.',
+      google: 'Gemini yazdı.',
+    };
+    const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+      Promise.resolve(envelope(previewData(byProvider[JSON.parse(init.body as string).provider]!))),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Üç modele de yazdır' }));
+
+    await waitFor(() => expect(textOf('C')).toHaveValue('Gemini yazdı.'));
+    expect(textOf('A')).toHaveValue('Claude yazdı.');
+    expect(textOf('B')).toHaveValue('GPT yazdı.');
+    expect(post(fetchMock).map((c) => bodyOf(c).provider)).toEqual(
+      expect.arrayContaining(['anthropic', 'openai', 'google']),
+    );
+    expect(post(fetchMock)).toHaveLength(3);
+    expect(within(card('A')).getByRole('combobox')).toHaveValue('Claude');
+    expect(within(card('B')).getByRole('combobox')).toHaveValue('ChatGPT');
+    expect(within(card('C')).getByRole('combobox')).toHaveValue('Gemini');
+  });
+
+  it('üçünden biri hata verirse diğerleri dolar, hata yalnızca o kartta görünür', async () => {
+    const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+      Promise.resolve(
+        JSON.parse(init.body as string).provider === 'openai'
+          ? errorEnvelope(503, 'SERVICE_UNAVAILABLE', 'GPT-6.2 Sol şu an metin yazamadı (timeout).')
+          : envelope(previewData('Yazıldı.')),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Üç modele de yazdır' }));
+
+    expect(await within(card('B')).findByRole('alert')).toHaveTextContent(
+      'GPT-6.2 Sol şu an metin yazamadı',
+    );
+    await waitFor(() => expect(textOf('C')).toHaveValue('Yazıldı.'));
+    expect(textOf('A')).toHaveValue('Yazıldı.');
+    expect(textOf('B')).toHaveValue('');
+    expect(within(card('A')).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(card('C')).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('yazdırma sürerken Karşılaştır gitmez; "Yazdırmayı bırak" isteği keser ve alan eski metnini korur', async () => {
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal!.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage();
+    await fill('A', 'Eski metin', 'Claude');
+    await fill('B', 'Başka metin');
+    await userEvent.click(within(card('A')).getByRole('button', { name: 'Bu modele yazdır' }));
+
+    const stop = await within(card('A')).findByRole('button', { name: 'Yazdırmayı bırak' });
+    // Yazdırma sürerken alan salt okunur: yazılan metin gelen cevapla sessizce ezilmesin.
+    expect(textOf('A')).toHaveAttribute('readonly');
+    await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
+    expect(post(fetchMock)).toHaveLength(1); // yalnızca yazdırma; puanlama başlamadı
+
+    await userEvent.click(stop);
+    expect(await within(card('A')).findByRole('status')).toHaveTextContent('Yazdırma bırakıldı');
+    expect(within(card('A')).queryByRole('alert')).not.toBeInTheDocument();
+    expect(textOf('A')).toHaveValue('Eski metin');
+  });
+});

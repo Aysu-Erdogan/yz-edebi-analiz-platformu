@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MODELS,
+  WRITER_PROVIDER,
   bestIndexes,
   buildRequest,
   radarInput,
@@ -123,5 +125,12 @@ describe('radarInput', () => {
     const none = radarInput(result([failedItem(1, 'A'), failedItem(2, 'B')]), ['A', 'B']);
     expect(none.profile.gruplar).toEqual([]);
     expect(none.authors).toEqual([]);
+  });
+});
+
+describe('WRITER_PROVIDER', () => {
+  it('her model etiketini yazar sağlayıcısına bağlar; hakem sağlayıcısı yoktur', () => {
+    expect(MODELS.map((m) => WRITER_PROVIDER[m])).toEqual(['anthropic', 'openai', 'google']);
+    expect(Object.values(WRITER_PROVIDER)).not.toContain('deepseek');
   });
 });
