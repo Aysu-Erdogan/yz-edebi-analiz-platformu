@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { HealthStatus } from '../features/health/HealthStatus';
 import { apiUrl } from '../lib/api';
@@ -103,19 +104,34 @@ export function Layout() {
             aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <span aria-hidden="true" className="text-lg leading-none">
-              {menuOpen ? '✕' : '☰'}
+            {/* Üç çizgi: açılınca üstteki ve alttaki dönerek çarpı olur, ortadaki kaybolur. */}
+            <span aria-hidden="true" className="relative block h-3.5 w-[18px]">
+              <span
+                className={`absolute top-0 left-0 h-0.5 w-full rounded-full bg-current transition-transform duration-300 ${
+                  menuOpen ? 'translate-y-1.5 rotate-45' : ''
+                }`}
+              />
+              <span
+                className={`absolute top-1.5 left-0 h-0.5 w-full rounded-full bg-current transition-opacity duration-200 ${
+                  menuOpen ? 'opacity-0' : ''
+                }`}
+              />
+              <span
+                className={`absolute top-3 left-0 h-0.5 w-full rounded-full bg-current transition-transform duration-300 ${
+                  menuOpen ? '-translate-y-1.5 -rotate-45' : ''
+                }`}
+              />
             </span>
           </button>
           {menuOpen && (
             <nav
               id="mobil-menu"
               aria-label="Mobil menü"
-              className="border-line bg-surface absolute top-[4.5rem] right-0 left-0 rounded-3xl border p-2 shadow-lg lg:hidden"
+              className="menu-in border-line bg-surface absolute top-[4.5rem] right-0 left-0 rounded-3xl border p-2 shadow-lg lg:hidden"
             >
               <ul>
-                {NAV_ITEMS.map((item) => (
-                  <li key={item.to}>
+                {NAV_ITEMS.map((item, i) => (
+                  <li key={item.to} className="menu-item-in" style={{ '--i': i } as CSSProperties}>
                     <NavLink to={item.to} className={linkClass} onClick={closeMenu}>
                       {item.label}
                     </NavLink>

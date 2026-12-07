@@ -124,6 +124,30 @@
   }
 }
 
+/* Telefon menüsü: panel yukarıdan kayarak oturur, bağlantılar sırayla gelir (her biri --i sırasına göre gecikir). */
+.menu-in {
+  transform-origin: top center;
+  animation: menu-in 0.35s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.menu-item-in {
+  animation: menu-item-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(60ms + var(--i, 0) * 45ms);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 @keyframes marquee {
   to {
     transform: translateX(-50%);
