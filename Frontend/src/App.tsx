@@ -1,11 +1,17 @@
+import { lazy } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { Analysis } from './pages/Analysis';
-import { Compare } from './pages/Compare';
 import { Home } from './pages/Home';
-import { Library } from './pages/Library';
-import { RubricPage } from './pages/Rubric';
-import { TextDetail } from './pages/TextDetail';
+
+// Ana sayfa dışındaki sayfalar ilk açılışta yüklenmez; Chart.js yalnızca Analiz ve Karşılaştır'ın
+// parçasındadır. Yüklenirken Layout'taki Suspense bekleme notunu gösterir.
+const Analysis = lazy(() => import('./pages/Analysis').then((m) => ({ default: m.Analysis })));
+const Compare = lazy(() => import('./pages/Compare').then((m) => ({ default: m.Compare })));
+const Library = lazy(() => import('./pages/Library').then((m) => ({ default: m.Library })));
+const RubricPage = lazy(() => import('./pages/Rubric').then((m) => ({ default: m.RubricPage })));
+const TextDetail = lazy(() =>
+  import('./pages/TextDetail').then((m) => ({ default: m.TextDetail })),
+);
 
 function NotFound() {
   return (

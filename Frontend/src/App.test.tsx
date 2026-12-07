@@ -61,7 +61,7 @@ describe('App', () => {
     renderApp();
     await userEvent.click(screen.getByRole('link', { name: 'Sonuçlar ve Analiz' }));
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Sonuçlar ve Analiz' }),
+      await screen.findByRole('heading', { level: 1, name: 'Sonuçlar ve Analiz' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sonuçlar ve Analiz' })).toHaveAttribute(
       'aria-current',
@@ -122,7 +122,9 @@ describe('App', () => {
     );
     renderApp();
     await userEvent.click(screen.getAllByRole('link', { name: /Karşılaştırmaya başla/ })[0]!);
-    expect(screen.getByRole('heading', { level: 1, name: 'Karşılaştır' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Karşılaştır' }),
+    ).toBeInTheDocument();
     expect(document.title).toBe('Karşılaştır · Nazire');
   });
 

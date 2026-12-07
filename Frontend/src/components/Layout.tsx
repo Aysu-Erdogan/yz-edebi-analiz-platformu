@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { HealthStatus } from '../features/health/HealthStatus';
@@ -163,7 +163,15 @@ export function Layout() {
         className={`flex-1 focus:outline-none ${isHome ? '' : 'mx-auto w-full max-w-6xl px-4 py-10'}`}
       >
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          <Suspense
+            fallback={
+              <p role="status" className="text-muted py-16 text-center">
+                Sayfa yükleniyor…
+              </p>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </main>
 
