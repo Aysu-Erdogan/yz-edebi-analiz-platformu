@@ -22,3 +22,6 @@ Backend/exports/
 
 # Kişisel geliştirme aracı ayarı (MCP bağlantıları)
 .mcp.json
+
+# Tasarım taslakları (yerel, gömülü üçüncü taraf kütüphaneler içerir)
+tasarim-taslaklari/

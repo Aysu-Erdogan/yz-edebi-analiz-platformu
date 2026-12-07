@@ -1,23 +1,29 @@
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/crimson-pro';
-@import '@fontsource-variable/crimson-pro/wght-italic.css';
+@import '@fontsource-variable/lora';
+@import '@fontsource-variable/lora/wght-italic.css';
 @import 'tailwindcss';
 
 /*
- * Yön C (ADR 0008): %60 Kum, %30 Kakao, %10 Elektrik mavi. Yalnızca açık tema.
- * Mavi küçük metinde kullanılmaz (kum üstünde kontrast 3.41); yalnızca düğme, odak halkası, seçili sayfa çizgisi.
- * Model renkleri ve durum renkleri veri rengidir, %10 payın dışındadır.
+ * Nazire kimliği ("Ferah" paleti, ADR 0012): turuncu = eylem, mavi = bilgi, sarı = yalnızca vurgu.
+ * Paletin turuncusu ve mavisi küçük yazıda yetersiz (zeminde 3,37 ve 3,41): küçük yazı ve düğmeler için
+ * aynı renklerin koyu tonları türetildi. Model renkleri ve durum renkleri veri rengidir, paletin dışındadır.
  */
 @theme {
-  --color-page: #e2e0d8;
-  --color-surface: #e2e0d8;
-  --color-ink: #35281e;
-  --color-muted: #584d43;
-  --color-soft: #d4d1c9;
-  --color-line: rgb(53 40 30 / 0.3);
-  /* Form alanı kenarlığı: tek görünür sınırı olduğu için zemine karşı en az 3:1 (WCAG 1.4.11); line yalnızca süstür (2,08:1). */
-  --color-ctrl: rgb(53 40 30 / 0.6);
-  --color-accent: #2e6bff;
+  --color-page: #f1f1f8;
+  --color-surface: #ffffff;
+  --color-ink: #281a1c;
+  --color-muted: #5d4a4d;
+  --color-soft: #e8e8f1;
+  /* Süs çizgisi (kart, tablo); form alanı kenarlığı ayrı ve en az 3:1 (WCAG 1.4.11). */
+  --color-line: #e1e1ec;
+  --color-ctrl: #857679;
+  /* Düğme dolgusu: beyaz yazıyla 4,90:1. Paletin asıl turuncusu (#ce6618) yalnızca büyük yazı ve süste. */
+  --color-accent: #b4561a;
+  --color-brand: #ce6618;
+  --color-accent-ink: #9c4c12;
+  --color-info: #2187d4;
+  --color-info-ink: #17639f;
+  --color-highlight: #eded1c;
   --color-ok: #166534;
   --color-warn: #92400e;
   --color-bad: #b91c1c;
@@ -25,7 +31,7 @@
   --color-model-2: #00785a;
   --color-model-3: #a8508a;
   --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-serif: 'Crimson Pro Variable', 'Crimson Pro', Georgia, serif;
+  --font-serif: 'Lora Variable', 'Lora', Georgia, serif;
   --radius-card: 20px;
 }
 
@@ -33,18 +39,16 @@
   body {
     @apply bg-page text-ink font-sans antialiased;
   }
-  h1 {
-    @apply font-extrabold tracking-tight;
-  }
+  h1,
   h2,
   h3 {
-    @apply font-bold tracking-tight;
+    @apply font-serif font-semibold tracking-tight;
   }
   a {
     @apply underline;
   }
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 3px solid var(--color-info);
     outline-offset: 2px;
   }
 }
@@ -52,22 +56,25 @@
 /* Ortak bileşenler (sayfalar arasında tekrar eden biçimler). */
 @layer components {
   .card {
-    @apply border-line rounded-(--radius-card) border p-6;
+    @apply border-line bg-surface rounded-(--radius-card) border p-6;
   }
   .card-dark {
     @apply bg-ink text-page rounded-(--radius-card) p-6;
   }
   .field {
-    @apply border-ctrl bg-page min-h-11 rounded-xl border px-3 py-2;
+    @apply border-ctrl bg-surface min-h-11 rounded-xl border px-3 py-2;
   }
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center rounded-full border border-ink px-5 py-2 font-semibold no-underline;
+    @apply border-ink inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-5 py-2 font-semibold no-underline;
   }
   .btn[aria-disabled='true'] {
     @apply cursor-not-allowed opacity-60;
   }
   .btn-primary {
     @apply border-accent bg-accent text-white;
+  }
+  .btn-info {
+    @apply border-info text-info-ink bg-transparent;
   }
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-full border border-current px-3 py-0.5 text-sm font-bold;
@@ -87,11 +94,48 @@
   .num {
     @apply text-right tabular-nums;
   }
+  .eyebrow {
+    @apply text-info-ink text-[13px] font-semibold tracking-[0.14em] uppercase;
+  }
+  /* Fosforlu kalem: arka plan yerine kalın alt çizgi; yazı tipinden bağımsız olarak taban çizgisine oturur. */
+  .highlight {
+    text-decoration: underline;
+    text-decoration-color: var(--color-highlight);
+    text-decoration-thickness: 0.62em;
+    text-underline-offset: -0.52em;
+    text-decoration-skip-ink: none;
+  }
+  /* Kayan yazı şeridi: içerik iki kez yazılır, şerit kendi genişliğinin yarısı kadar kayar. */
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 32s linear infinite;
+  }
+  .marquee-track[data-reverse] {
+    animation-duration: 36s;
+    animation-direction: reverse;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .marquee-track {
+    animation: none !important;
   }
 }

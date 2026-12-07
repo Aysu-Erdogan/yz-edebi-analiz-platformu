@@ -64,16 +64,32 @@ async function fillCompare(a = 'Yaprak düşer.', b = 'Rüzgâr eser.') {
 }
 
 describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (Layout dahil)', () => {
-  it('Karşılaştır: boş form', async () => {
+  it('Ana sayfa (menü, hero, kayan yazılar, örnek analiz, sık sorulanlar, alt bilgi)', async () => {
     stubApi();
     renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: 'Üç kalem, tek hakem.' });
+    await expectNoA11yViolations();
+  });
+
+  it('Ana sayfa: açık telefon menüsü ve açık bir soru', async () => {
+    stubApi();
+    renderApp('/');
+    await userEvent.click(screen.getByRole('button', { name: 'Menüyü aç' }));
+    await userEvent.click(screen.getByText('Puanı kim veriyor?'));
+    await screen.findByRole('navigation', { name: 'Mobil menü' });
+    await expectNoA11yViolations();
+  });
+
+  it('Karşılaştır: boş form', async () => {
+    stubApi();
+    renderApp('/karsilastir');
     await screen.findByRole('heading', { level: 1, name: 'Karşılaştır' });
     await expectNoA11yViolations();
   });
 
   it('Karşılaştır: doğrulama hatası (alanlara bağlı)', async () => {
     stubApi();
-    renderApp('/');
+    renderApp('/karsilastir');
     await fillCompare('tek metin', '');
     await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
     await screen.findByRole('alert');
@@ -82,7 +98,7 @@ describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (
 
   it('Karşılaştır: sonuç (kart, kriter tablosu, gerekçeler)', async () => {
     stubApi();
-    renderApp('/');
+    renderApp('/karsilastir');
     await fillCompare();
     await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
     await screen.findByRole('heading', { name: 'Sonuç' });
@@ -91,7 +107,7 @@ describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (
 
   it('Karşılaştır: sunucu hatası', async () => {
     stubApi('ok', { '/comparisons': () => new Response('{}', { status: 500 }) });
-    renderApp('/');
+    renderApp('/karsilastir');
     await fillCompare();
     await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
     await screen.findByText(/Karşılaştırma yapılamadı/);

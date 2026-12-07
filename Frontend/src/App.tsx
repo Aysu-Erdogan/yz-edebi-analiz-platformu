@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Analysis } from './pages/Analysis';
 import { Compare } from './pages/Compare';
+import { Home } from './pages/Home';
 import { Library } from './pages/Library';
 import { RubricPage } from './pages/Rubric';
 import { TextDetail } from './pages/TextDetail';
@@ -22,7 +23,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Compare />} />
+        <Route index element={<Home />} />
+        <Route path="karsilastir" element={<Compare />} />
         <Route path="uretim" element={<Library />} />
         <Route path="uretim/:id" element={<TextDetail />} />
         <Route path="analiz" element={<Analysis />} />

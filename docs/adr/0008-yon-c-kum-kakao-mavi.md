@@ -1,6 +1,6 @@
 # ADR 0008: Yön C: Kum, Kakao, Mavi
 
-**Durum:** Kabul · **Tarih:** 2026-11-19 · **ADR 0007'nin renk, yazı tipi ve biçim kararlarının yerine geçer**
+**Durum:** Yerine geçildi (ADR 0012, 2026-12-07) · **Tarih:** 2026-11-19 · **ADR 0007'nin renk, yazı tipi ve biçim kararlarının yerine geçer**
 
 ## Bağlam
 
