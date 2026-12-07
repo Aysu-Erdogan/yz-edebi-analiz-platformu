@@ -420,10 +420,11 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 - [ ] Grafikler: radar (kriter), gruplu çubuk (model), ısı tablosu (model × tür).
 - [ ] Yükleniyor/boş/hata durumları, iptal ve yeniden deneme.
 - [ ] Erişilebilirlik ve mobil düzen.
-- [ ] Bileşen testleri + E2E (T29–T35).
+- [ ] Bileşen testleri + E2E (T29–T31, T33–T35). _(T32 F4'e taşındı, 7 Ara 2026: toplu üretimi arayüzden başlatmak yönetici girişi ve iş uçları gerektirir.)_
 
 ### F4 — Güvenlik ve sağlamlaştırma (H11)
 - [ ] Yönetici girişi, yetkili uçlar.
+- [ ] Toplu üretimi arayüzden başlatma ve ilerleme çubuğu (T32): yönetici girişi ve iş uçlarına bağlı; F3'ten taşındı.
 - [ ] helmet, CORS ortamdan, rate limit, boyut sınırları, CSP.
 - [ ] Yük testi, yavaş sorgu/indeks gözden geçirme.
 - [ ] Düzgün kapanış, sağlık kontrolü, DB yeniden bağlanma.
