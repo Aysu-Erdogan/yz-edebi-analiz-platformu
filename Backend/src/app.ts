@@ -9,12 +9,14 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { createPaidCallLimiter } from './middleware/rate-limit.js';
 import type { ExportRepository } from './repositories/export.repository.js';
 import { createAnalyticsRouter } from './routes/analytics.js';
+import { createAuthRouter } from './routes/auth.js';
 import { createComparisonsRouter } from './routes/comparisons.js';
 import { createGenerationPreviewRouter } from './routes/generation-preview.js';
 import { createHealthRouter } from './routes/health.js';
 import { createRubricsRouter } from './routes/rubrics.js';
 import { createTextsRouter } from './routes/texts.js';
 import type { TextLibraryRepository } from './repositories/text-library.repository.js';
+import type { AuthService } from './services/auth.service.js';
 import type { ComparisonService } from './services/comparison.service.js';
 import type { GenerationPreviewService } from './services/generation-preview.service.js';
 import type { RubricService } from './services/rubric.service.js';
@@ -35,6 +37,8 @@ export interface AppDeps {
   previews?: GenerationPreviewService;
   /** Metin kütüphanesi (okuma). Tanımsızsa (veritabanı yok) metin uçları açılmaz. */
   texts?: TextLibraryRepository;
+  /** Yönetici girişi. Tanımsızsa (veritabanı yok) giriş uçları açılmaz. */
+  auth?: AuthService;
 }
 
 /** Express uygulamasını kurar (dinlemez). Böylece testler gerçek porta ihtiyaç duymaz. */
@@ -48,6 +52,7 @@ export function createApp({
   comparisons,
   previews,
   texts,
+  auth,
 }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -82,6 +87,7 @@ export function createApp({
   const api = express.Router();
   api.post(['/comparisons', '/generations/preview'], createPaidCallLimiter());
   api.use(createHealthRouter({ version, checkDb }));
+  if (auth) api.use(createAuthRouter(auth));
   if (rubrics) api.use(createRubricsRouter(rubrics));
   if (exports) api.use(createAnalyticsRouter(exports));
   if (comparisons) api.use(createComparisonsRouter(comparisons));

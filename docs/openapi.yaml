@@ -626,7 +626,12 @@ paths:
     post:
       tags: [Kimlik]
       summary: Yönetici girişi
-      x-status: planned
+      description: |
+        Oturum, imzalı `session` çerezinde tutulur (`HttpOnly`, `SameSite=Strict`, `Path=/api`, 8 saat; TLS
+        arkasında `Secure`). Yanlış e-posta ve yanlış parola aynı 401 yanıtını verir. İstemci başına 15 dakikada
+        10 BAŞARISIZ denemeden sonra 429 `RATE_LIMITED` (başarılı girişler sayılmaz). Hesaplar yalnızca
+        `npm run admin -- olustur` ile açılır; kayıt ucu yoktur (ADR 0013).
+      x-status: implemented
       operationId: login
       requestBody:
         required: true
@@ -636,14 +641,57 @@ paths:
               type: object
               required: [email, password]
               properties:
-                email: { type: string, format: email }
-                password: { type: string, format: password }
+                email: { type: string, format: email, maxLength: 190 }
+                password: { type: string, format: password, minLength: 1, maxLength: 256 }
       responses:
         '200':
           description: Giriş başarılı (httpOnly çerez ayarlanır)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuthUser' }
+        '400':
+          $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
         '429':
+          $ref: '#/components/responses/Error'
+  /auth/logout:
+    post:
+      tags: [Kimlik]
+      summary: Çıkış (çerezi siler)
+      description: |
+        Çerez silinir. Belirteç sunucuda tutulmadığı için çalınmış bir çerez süresi bitene kadar geçerli kalır
+        (ADR 0013).
+      x-status: implemented
+      operationId: logout
+      responses:
+        '200':
+          description: Çıkış yapıldı
+  /auth/me:
+    get:
+      tags: [Kimlik]
+      summary: Oturumdaki kullanıcı
+      description: Çerezdeki oturum geçerliyse ve kullanıcı hâlâ kayıtlıysa kullanıcıyı verir.
+      x-status: implemented
+      operationId: getMe
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Oturumdaki kullanıcı
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuthUser' }
+        '401':
           $ref: '#/components/responses/Error'
 
 components:
@@ -671,6 +719,13 @@ components:
       properties:
         success: { type: boolean, const: true }
         data: {}
+    AuthUser:
+      type: object
+      required: [id, email, role]
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin] }
     ErrorEnvelope:
       type: object
       required: [success, error]

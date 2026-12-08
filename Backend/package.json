@@ -27,6 +27,7 @@
     "stability": "tsx scripts/stability.ts",
     "injection": "tsx scripts/injection.ts",
     "rubric": "tsx scripts/rubric.ts",
+    "admin": "tsx scripts/admin.ts",
     "stats": "tsx scripts/stats.ts",
     "db:seed": "tsx prisma/seed.ts"
   },

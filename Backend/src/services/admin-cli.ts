@@ -1,0 +1,79 @@
+import { parseArgs } from 'node:util';
+import { z } from 'zod';
+import { hashPassword } from '../lib/password.js';
+import { DuplicateUserError, type UserRepository } from '../repositories/user.repository.js';
+
+export interface AdminCliDeps {
+  users: UserRepository;
+  /** Parolayı ekranda göstermeden ister (testte sahte). */
+  readPassword: (prompt: string) => Promise<string>;
+}
+
+const MIN_PASSWORD = 12;
+const MAX_PASSWORD = 256;
+const emailSchema = z.string().trim().toLowerCase().max(190).pipe(z.email());
+
+const USAGE = [
+  'Kullanım: npm run admin -- <komut>',
+  '  olustur --eposta <e-posta>   yönetici hesabı açar; parola gizli girişle iki kez sorulur',
+];
+
+function usageError(log: (line: string) => void, message: string): number {
+  log(`Hata: ${message}`);
+  for (const line of USAGE) log(line);
+  return 2;
+}
+
+/**
+ * `npm run admin -- olustur --eposta <e-posta>`: ilk (ya da yeni) yönetici hesabını açar. Parola komut satırı
+ * argümanı olarak alınmaz (kabuk geçmişine yazılır); gizli istemden okunur ve hiçbir yere yazdırılmaz.
+ * Çıkış kodu: 0 / 1 (hesap açılamadı) / 2 (hatalı kullanım).
+ */
+export async function runAdminCli(
+  argv: string[],
+  deps: AdminCliDeps,
+  log: (line: string) => void,
+): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: { eposta: { type: 'string' } },
+    });
+  } catch (error) {
+    return usageError(log, error instanceof Error ? error.message : String(error));
+  }
+  if (parsed.positionals.length !== 1 || parsed.positionals[0] !== 'olustur') {
+    return usageError(log, 'bilinmeyen ya da eksik komut');
+  }
+  const email = emailSchema.safeParse(parsed.values.eposta);
+  if (!email.success) return usageError(log, '--eposta geçerli bir e-posta adresi olmalı');
+
+  if (await deps.users.findByEmail(email.data)) {
+    log(`Hata: ${email.data} ile bir hesap zaten var.`);
+    return 1;
+  }
+
+  const password = await deps.readPassword('Parola: ');
+  if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
+    log(`Hata: parola ${MIN_PASSWORD} ile ${MAX_PASSWORD} karakter arasında olmalı.`);
+    return 1;
+  }
+  if ((await deps.readPassword('Parola (tekrar): ')) !== password) {
+    log('Hata: iki parola uyuşmuyor, hesap açılmadı.');
+    return 1;
+  }
+
+  try {
+    await deps.users.create({ email: email.data, passwordHash: await hashPassword(password) });
+  } catch (error) {
+    if (error instanceof DuplicateUserError) {
+      log(`Hata: ${email.data} ile bir hesap zaten var.`);
+      return 1;
+    }
+    throw error;
+  }
+  log(`Yönetici hesabı oluşturuldu: ${email.data}`);
+  return 0;
+}
