@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.js';
 import type { Logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { createPaidCallLimiter } from './middleware/rate-limit.js';
 import type { ExportRepository } from './repositories/export.repository.js';
 import { createAnalyticsRouter } from './routes/analytics.js';
 import { createComparisonsRouter } from './routes/comparisons.js';
@@ -50,6 +51,7 @@ export function createApp({
 }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(helmet());
   app.use(
@@ -78,6 +80,7 @@ export function createApp({
   app.use(express.json({ limit: '200kb' }));
 
   const api = express.Router();
+  api.post(['/comparisons', '/generations/preview'], createPaidCallLimiter());
   api.use(createHealthRouter({ version, checkDb }));
   if (rubrics) api.use(createRubricsRouter(rubrics));
   if (exports) api.use(createAnalyticsRouter(exports));

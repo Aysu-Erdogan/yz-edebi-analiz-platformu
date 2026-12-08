@@ -419,8 +419,9 @@ paths:
         etkin tek modeline sorulur, metin geri verilir. HİÇBİR ŞEY KAYDEDİLMEZ (`generations`/`texts` yok), yani
         ziyaretçi denemeleri araştırma verisine karışmaz; metin sonra `POST /comparisons` ile "elle girilen"
         olarak kaydedilip puanlanır. Hakem sağlayıcısı (`deepseek`) kabul edilmez. GERÇEK, ÜCRETLİ çağrı yapar;
-        tahmini en yüksek maliyet $0,25'i aşıyorsa ya da model fiyatı bilinmiyorsa çağrı yapılmaz. Yönetici girişi
-        ve hız sınırı F4'te gelene kadar herkese açıktır.
+        tahmini en yüksek maliyet $0,25'i aşıyorsa ya da model fiyatı bilinmiyorsa çağrı yapılmaz. Herkese açıktır
+        (yönetici girişi F4'te); istemci başına 10 dakikada 20 istek, `POST /comparisons` ile ortak bütçe, aşılırsa
+        429 `RATE_LIMITED` ve `Retry-After`.
       x-status: implemented
       operationId: previewGeneration
       requestBody:
@@ -457,6 +458,8 @@ paths:
                           costUsd: { type: [number, 'null'] }
         '400':
           $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
         '503':
           $ref: '#/components/responses/Error'
   /comparisons:
@@ -466,7 +469,8 @@ paths:
       description: |
         Metinler "elle girilen" olarak kaydedilir (model analizine girmez), her biri sistemin tek sabit hakemiyle
         (`DEFAULT_JUDGE`, varsayılan `deepseek-flash`) etkin rubrikle ayrı puanlanır. Hakem etiketi ve model adını
-        görmez. GERÇEK, ÜCRETLİ çağrı yapar; yönetici girişi ve hız sınırı F4'te gelene kadar herkese açıktır.
+        görmez. GERÇEK, ÜCRETLİ çağrı yapar; herkese açıktır (yönetici girişi F4'te). İstemci başına 10 dakikada
+        20 istek, `POST /generations/preview` ile ortak bütçe; aşılırsa 429 `RATE_LIMITED` ve `Retry-After`.
         Biri puanlanamazsa o öğe `failed` döner, diğerlerinin sonucu korunur.
         Hakem, sağlayıcı anahtarı ya da etkin rubrik yoksa hiçbir kayıt açılmadan 503 / 404 döner.
       x-status: implemented
@@ -554,6 +558,8 @@ paths:
         '400':
           $ref: '#/components/responses/Error'
         '404':
+          $ref: '#/components/responses/Error'
+        '429':
           $ref: '#/components/responses/Error'
         '503':
           $ref: '#/components/responses/Error'

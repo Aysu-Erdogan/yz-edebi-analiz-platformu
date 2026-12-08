@@ -427,7 +427,7 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 - [ ] Yönetici girişi, yetkili uçlar.
 - [ ] Toplu üretimi arayüzden başlatma ve ilerleme çubuğu (T32): yönetici girişi ve iş uçlarına bağlı; F3'ten taşındı.
 - [ ] Küçük yönetici paneli (tek `/yonetim` sayfası, yalnızca yöneticiye açık): giriş, toplu üretim ve ilerleme (T32), iş durumu, harcama özeti (üretim kayıtlarındaki maliyetten), rubrik yükleme. Kullanıcı ve kredi yönetimi yok (F8). _(Eklendi 8 Ara 2026. Süre yetmezse yalnızca T32 ve rubrik yükleme kalır, harcama özeti F8'e kayar.)_
-- [ ] helmet, CORS ortamdan, rate limit, boyut sınırları, CSP.
+- [ ] helmet, CORS ortamdan, rate limit, boyut sınırları, CSP. _(İlerleme 8 Ara 2026: helmet, ortamdan CORS ve 200 KB gövde sınırı F1'den beri var; metin sınırları servislerde var (Karşılaştır: metin başına 20 000 karakter, en çok 3 metin). Ücretli iki uca (`POST /comparisons`, `POST /generations/preview`) istemci başına 10 dakikada 20 istek ortak sınırı bağlandı, aşılırsa 429 `RATE_LIMITED`; `TRUST_PROXY` ortam değişkeni nginx arkasında gerçek istemci adresini okutur. Kalan: arayüzü sunan nginx için CSP.)_
 - [ ] Yük testi, yavaş sorgu/indeks gözden geçirme.
 - [ ] Düzgün kapanış, sağlık kontrolü, DB yeniden bağlanma.
 - [ ] `npm audit`, Dependabot.
