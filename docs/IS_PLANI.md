@@ -420,7 +420,7 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 - [ ] Grafikler: radar (kriter), gruplu çubuk (model), ısı tablosu (model × tür).
 - [ ] Yükleniyor/boş/hata durumları, iptal ve yeniden deneme.
 - [ ] Erişilebilirlik ve mobil düzen.
-- [ ] Bileşen testleri + E2E (T29–T31, T33–T35). _(T32 F4'e taşındı, 7 Ara 2026: toplu üretimi arayüzden başlatmak yönetici girişi ve iş uçları gerektirir.)_
+- [x] Bileşen testleri + E2E (T29–T31, T33–T35). _(Yapıldı, 8 Ara 2026: 188 vitest bileşen testi ve 24 Playwright testi (`npm run e2e` Frontend'te; sahte API, yalnızca Chromium, renk kontrastı dahil axe ve 390 px düzen; CI'da ayrı `e2e` işi). T32 F4'e taşındı, 7 Ara 2026: toplu üretimi arayüzden başlatmak yönetici girişi ve iş uçları gerektirir.)_
 
 ### F4 — Güvenlik ve sağlamlaştırma (H11)
 - [ ] Yönetici girişi, yetkili uçlar.
