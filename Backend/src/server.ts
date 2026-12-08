@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { createApp } from './app.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createLogger } from './lib/logger.js';
@@ -10,6 +11,8 @@ import { PrismaProviderModelRepository } from './repositories/prisma-provider-mo
 import { PrismaRubricRepository } from './repositories/prisma-rubric.repository.js';
 import { PrismaTextLibraryRepository } from './repositories/prisma-text-library.repository.js';
 import { PrismaTextRepository } from './repositories/prisma-text.repository.js';
+import { PrismaUserRepository } from './repositories/prisma-user.repository.js';
+import { createAuthService } from './services/auth.service.js';
 import { createComparisonService } from './services/comparison.service.js';
 import { createEvaluationService } from './services/evaluation.service.js';
 import { createGenerationPreviewService } from './services/generation-preview.service.js';
@@ -69,6 +72,18 @@ async function main(): Promise<void> {
   const comparisonEndpoints =
     db && rubrics ? buildComparisonEndpoints(env, db, rubrics) : undefined;
 
+  if (db && !env.SESSION_SECRET) {
+    logger.warn(
+      'SESSION_SECRET tanımsız: oturum anahtarı her açılışta yeniden üretilir, yeniden başlatınca girişler düşer',
+    );
+  }
+  const auth = db
+    ? createAuthService({
+        users: new PrismaUserRepository(db),
+        secret: env.SESSION_SECRET ?? randomBytes(32).toString('hex'),
+      })
+    : undefined;
+
   const app = createApp({
     env,
     logger,
@@ -79,6 +94,7 @@ async function main(): Promise<void> {
     comparisons: comparisonEndpoints?.comparisons,
     previews: comparisonEndpoints?.previews,
     texts: db ? new PrismaTextLibraryRepository(db) : undefined,
+    auth,
   });
 
   const server = app.listen(env.PORT, () => {
