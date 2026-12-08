@@ -16,9 +16,15 @@ Thumbs.db
 # Üretilen dosyalar
 **/src/generated/
 coverage/
+# Playwright çıktıları (npm run e2e)
+Frontend/test-results/
+Frontend/playwright-report/
 # Dışa aktarılan veri (npm run export): yapay zekâ metinlerini içerir, yanlışlıkla commit'lenmesin
 Backend/exports/
 *.tsbuildinfo
 
 # Kişisel geliştirme aracı ayarı (MCP bağlantıları)
 .mcp.json
+
+# Tasarım taslakları (yerel, gömülü üçüncü taraf kütüphaneler içerir)
+tasarim-taslaklari/

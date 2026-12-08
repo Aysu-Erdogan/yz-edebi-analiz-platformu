@@ -40,14 +40,14 @@ function describe(isPending: boolean, error: unknown, data: HealthData | undefin
 export function HealthStatus() {
   const { data, error, isPending } = useQuery({
     queryKey: ['health'],
-    queryFn: () => apiRequest<HealthData>('/health'),
+    queryFn: ({ signal }) => apiRequest<HealthData>('/health', { signal }),
     refetchInterval: 30_000,
   });
 
   const view = describe(isPending, error, data);
 
   return (
-    <p role="status" className="flex items-center gap-2 text-sm text-muted">
+    <p role="status" className="flex items-center gap-2 text-sm">
       <span
         aria-hidden="true"
         className={`inline-block h-2.5 w-2.5 rounded-full ${TONE_CLASS[view.tone]}`}

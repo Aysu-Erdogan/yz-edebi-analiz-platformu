@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDb } from '../src/lib/prisma.js';
+import { PrismaProviderModelRepository } from '../src/repositories/prisma-provider-model.repository.js';
 import { seedModels, type ModelSeed } from '../src/seed/model-seed.js';
 import { cleanGenerationData } from './support/db-clean.js';
 import { assertSafeTestDatabase, testDatabaseUrl } from './support/test-db.js';
@@ -72,6 +73,20 @@ if (url) {
       await seedModels(db, models.slice(0, 1));
       const result = await seedModels(db, models);
       expect(result).toEqual({ created: 1, skipped: 1 });
+    });
+
+    it('findActiveByProvider yalnızca o sağlayıcının açık modellerini döner', async () => {
+      await seedModels(db, [
+        ...models,
+        {
+          provider: 'anthropic',
+          modelId: 'claude-eski',
+          displayName: 'Claude Eski',
+          active: false,
+        },
+      ]);
+      const found = await new PrismaProviderModelRepository(db).findActiveByProvider('anthropic');
+      expect(found.map((m) => m.modelId)).toEqual(['claude-sonnet-5-5']);
     });
   });
 } else if (process.env.CI) {

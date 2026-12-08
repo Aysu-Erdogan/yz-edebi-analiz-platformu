@@ -1,0 +1,128 @@
+import { expect, test as base } from '@playwright/test';
+import { report } from '../src/test/analytics-fixture';
+import { threeItems } from '../src/test/compare-fixture';
+import { texts } from '../src/test/library-fixture';
+import type { ComparisonResult } from '../src/features/compare/data';
+import { rubrics } from '../src/test/rubric-fixture';
+
+export { expect };
+
+/**
+ * `threeItems` iki kriterlidir; kriter profili (radar) en az üç kriter ister. Bu yardımcı üçüncü kriteri
+ * (Özgünlük) rubriğe ve her başarılı metne ekler. `version` verilirse rubrik sürümü o olur.
+ */
+export function comparisonWithThreeCriteria(version = threeItems.rubric.version): ComparisonResult {
+  return {
+    ...threeItems,
+    rubric: {
+      ...threeItems.rubric,
+      version,
+      criteria: [...threeItems.rubric.criteria, { key: 'ozgun', label: 'Özgünlük', weight: 0.3 }],
+    },
+    items: threeItems.items.map((item) =>
+      item.status === 'succeeded'
+        ? {
+            ...item,
+            scores: [
+              ...item.scores,
+              {
+                key: 'ozgun',
+                score: 4,
+                normalized: 75,
+                comment: `${item.label ?? item.textId} özgünlük gerekçesi`,
+              },
+            ],
+          }
+        : item,
+    ),
+  };
+}
+
+export type Reply =
+  | { data: unknown; status?: number }
+  | { error: { code: string; message: string }; status: number }
+  | 'abort';
+
+export interface FakeApi {
+  /** Görülen her API isteği: "GET /analytics/stats" (önek ve sorgu yok), sırayla. */
+  readonly requests: string[];
+  /** Hiçbir yanıta eşleşmeyen istekler; test sonunda boş olmak zorunda. */
+  readonly unmatched: string[];
+  /** Bir uç için yanıtı değiştirir. Anahtar: "GET /analytics/stats". */
+  set(key: string, reply: Reply): void;
+  /** Tüm uçlar bağlantı hatasıyla düşer (backend kapalı). */
+  failAll(): void;
+  /** failAll'dan önceki yanıtlara döner. */
+  restore(): void;
+}
+
+// Gerçek veri değil: ekranın okuduğu biçimi sınayan vitest örnekleri (src/test) yeniden kullanılır.
+const defaults = (): Record<string, Reply> => ({
+  'GET /health': {
+    data: { status: 'ok', version: 'test', uptimeSeconds: 1, checks: { database: 'up' } },
+  },
+  'GET /rubrics': { data: rubrics },
+  'GET /analytics/stats': { data: report },
+  'GET /texts': { data: texts },
+  'POST /comparisons': { data: threeItems },
+});
+
+/**
+ * Her testte `/api/v1/**` isteklerini sahte yanıtlar. Karşılığı olmayan istek kaydedilir ve gerçek ağa
+ * çıkmaz (bağlantı hatası alır); test sonunda böyle bir istek varsa test kırılır.
+ * `auto: true`: test `api`'yi istemese de kurulur; yoksa istekler preview sunucusunun /api vekiline düşerdi.
+ */
+export const test = base.extend<{ api: FakeApi }>({
+  api: [
+    async ({ page }, use) => {
+      const replies = defaults();
+      const requests: string[] = [];
+      const unmatched: string[] = [];
+      let down = false;
+
+      await page.route(/\/api\/v1\//, async (route) => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname.replace(/^\/api\/v1/, '');
+        const key = `${request.method()} ${path}`;
+        requests.push(key);
+
+        const reply = replies[key];
+        if (!reply) {
+          unmatched.push(key);
+          await route.abort('failed');
+          return;
+        }
+        if (down || reply === 'abort') {
+          await route.abort('failed');
+          return;
+        }
+        const body =
+          'error' in reply
+            ? { success: false, error: { ...reply.error, requestId: 'test-request' } }
+            : { success: true, data: reply.data };
+        await route.fulfill({
+          status: reply.status ?? 200,
+          contentType: 'application/json',
+          body: JSON.stringify(body),
+        });
+      });
+
+      await use({
+        requests,
+        unmatched,
+        set: (key, reply) => {
+          replies[key] = reply;
+        },
+        failAll: () => {
+          down = true;
+        },
+        restore: () => {
+          down = false;
+        },
+      });
+
+      expect(unmatched, "Sahte API'de karşılığı olmayan istekler var").toEqual([]);
+    },
+    { auto: true },
+  ],
+});

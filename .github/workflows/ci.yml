@@ -87,6 +87,30 @@ jobs:
       - run: npm run test:coverage
       - run: npm run build
 
+  e2e:
+    name: Frontend uçtan uca (Playwright, sahte API)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+      # Yalnızca Chromium; testler arayüzü üretim paketiyle açar, API'yi sahte yanıtlar (backend gerekmez).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: Frontend/playwright-report
+          retention-days: 7
+
   docker:
     name: Docker Compose (derleme ve açılış)
     runs-on: ubuntu-latest

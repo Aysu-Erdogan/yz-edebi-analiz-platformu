@@ -1,32 +1,289 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/lora';
+@import '@fontsource-variable/lora/wght-italic.css';
 @import 'tailwindcss';
 
-/* Tasarım belirteçleri: tema renkleri tek yerde. Açık/koyu tema ileride (F3) bu değişkenlerle yönetilir. */
+/*
+ * Nazire kimliği ("Ferah" paleti, ADR 0012): turuncu = eylem, mavi = bilgi, sarı = yalnızca vurgu.
+ * Paletin turuncusu ve mavisi küçük yazıda yetersiz (zeminde 3,37 ve 3,41): küçük yazı ve düğmeler için
+ * aynı renklerin koyu tonları türetildi. Model renkleri ve durum renkleri veri rengidir, paletin dışındadır.
+ */
 @theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-ink: #1e293b;
-  --color-muted: #64748b;
+  --color-page: #f1f1f8;
   --color-surface: #ffffff;
-  --color-page: #f8fafc;
-  --color-line: #e2e8f0;
-  --color-ok: #059669;
-  --color-warn: #d97706;
-  --color-bad: #dc2626;
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-ink: #281a1c;
+  --color-muted: #5d4a4d;
+  --color-soft: #e8e8f1;
+  /* Süs çizgisi (kart, tablo); form alanı kenarlığı ayrı ve en az 3:1 (WCAG 1.4.11). */
+  --color-line: #e1e1ec;
+  --color-ctrl: #857679;
+  /* Düğme dolgusu: beyaz yazıyla 4,90:1. Paletin asıl turuncusu (#ce6618) yalnızca büyük yazı ve süste. */
+  --color-accent: #b4561a;
+  --color-brand: #ce6618;
+  --color-accent-ink: #9c4c12;
+  --color-info: #2187d4;
+  --color-info-ink: #17639f;
+  --color-highlight: #eded1c;
+  --color-ok: #166534;
+  --color-warn: #92400e;
+  --color-bad: #b91c1c;
+  --color-model-1: #b84f00;
+  --color-model-2: #00785a;
+  --color-model-3: #a8508a;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-serif: 'Lora Variable', 'Lora', Georgia, serif;
+  --radius-card: 20px;
 }
 
 @layer base {
-  html {
-    color-scheme: light;
-  }
   body {
     @apply bg-page text-ink font-sans antialiased;
   }
-  /* Klavye ile gezenler için belirgin odak halkası */
+  h1,
+  h2,
+  h3 {
+    @apply font-serif font-semibold tracking-tight;
+  }
+  a {
+    @apply underline;
+  }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-600;
+    outline: 3px solid var(--color-info);
+    outline-offset: 2px;
+  }
+}
+
+/* Ortak bileşenler (sayfalar arasında tekrar eden biçimler). */
+@layer components {
+  .card {
+    @apply border-line bg-surface rounded-(--radius-card) border p-6 shadow-[0_1px_2px_rgb(40_26_28/0.04),0_8px_24px_rgb(40_26_28/0.04)];
+  }
+  /* Özet sayısı kartı: büyük serif sayı, altında açıklama; sayının solunda ince mavi çizgi. */
+  .stat {
+    @apply border-line bg-surface border-l-info rounded-(--radius-card) border border-l-4 p-6 shadow-[0_1px_2px_rgb(40_26_28/0.04),0_8px_24px_rgb(40_26_28/0.04)];
+  }
+  .stat > b {
+    @apply block font-serif text-4xl leading-tight font-semibold break-words;
+  }
+  /* Süzgeç ve seçim çubuğu: beyaz, yuvarlak, ince kenarlıklı. */
+  .toolbar {
+    @apply border-line bg-surface flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border px-5 py-3;
+  }
+  .field {
+    @apply border-ctrl bg-surface min-h-11 rounded-xl border px-3 py-2;
+  }
+  /*
+   * Seçim kutusunun açılan listesi: tarayıcının kendi listesi biçimlendirilemez, ama Chromium 135+ "base-select"
+   * ile liste de biçimlendirilebilir. Desteklemeyen tarayıcıda hiçbiri uygulanmaz, sade kutu kalır (anlam aynı).
+   */
+  @supports (appearance: base-select) {
+    select.field,
+    select.field::picker(select) {
+      appearance: base-select;
+    }
+    select.field {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+    }
+    /* İnce ok (iki kenarlıktan çizilir); liste açılınca döner. */
+    select.field::picker-icon {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      border-right: 2px solid var(--color-muted);
+      border-bottom: 2px solid var(--color-muted);
+      rotate: 45deg;
+      translate: 0 -2px;
+      transition:
+        rotate 0.2s,
+        translate 0.2s;
+    }
+    select.field:open::picker-icon {
+      rotate: 225deg;
+      translate: 0 2px;
+    }
+    select.field::picker(select) {
+      margin-top: 6px;
+      padding: 6px;
+      border: 1px solid var(--color-line);
+      border-radius: 16px;
+      background: var(--color-surface);
+      box-shadow: 0 12px 32px rgb(40 26 28 / 0.14);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition:
+        opacity 0.18s,
+        transform 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+        overlay 0.22s allow-discrete,
+        display 0.22s allow-discrete;
+    }
+    select.field:open::picker(select) {
+      opacity: 1;
+      transform: none;
+    }
+    @starting-style {
+      select.field:open::picker(select) {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+    }
+    select.field option {
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    select.field option:hover,
+    select.field option:focus-visible {
+      background: var(--color-soft);
+    }
+    select.field option:checked {
+      background: color-mix(in srgb, var(--color-info) 12%, transparent);
+      font-weight: 600;
+    }
+    select.field option::checkmark {
+      color: var(--color-info-ink);
+    }
+  }
+  .btn {
+    @apply border-ink inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-5 py-2 font-semibold no-underline;
+  }
+  .btn[aria-disabled='true'] {
+    @apply cursor-not-allowed opacity-60;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-white;
+  }
+  .btn-info {
+    @apply border-info text-info-ink bg-transparent;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-current px-3 py-0.5 text-sm font-bold;
+  }
+  .table-plain {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  /* Makale tablosu: dolgusuz başlık, üstte ve altta koyu çizgi, satırlar ince çizgili. */
+  .table-plain thead th {
+    @apply border-ink border-y-[1.5px] px-3 py-2 font-semibold;
+  }
+  .table-plain tbody th {
+    @apply border-line border-b px-3 py-2 font-semibold;
+  }
+  .table-plain td {
+    @apply border-line border-b px-3 py-2;
+  }
+  .table-plain tbody tr:last-child > * {
+    @apply border-ink border-b-[1.5px];
+  }
+  .num {
+    @apply text-right tabular-nums;
+  }
+  .eyebrow {
+    @apply text-info-ink text-[13px] font-semibold tracking-[0.14em] uppercase;
+  }
+  /* Fosforlu kalem: arka plan yerine kalın alt çizgi; yazı tipinden bağımsız olarak taban çizgisine oturur. */
+  .highlight {
+    text-decoration: underline;
+    text-decoration-color: var(--color-highlight);
+    text-decoration-thickness: 0.62em;
+    text-underline-offset: -0.52em;
+    text-decoration-skip-ink: none;
+  }
+  /* Kayan yazı şeridi: içerik iki kez yazılır, şerit kendi genişliğinin yarısı kadar kayar. */
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 32s linear infinite;
+  }
+  .marquee-track[data-reverse] {
+    animation-duration: 36s;
+    animation-direction: reverse;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Telefon menüsü: panel yukarıdan kayarak oturur, bağlantılar sırayla gelir (her biri --i sırasına göre gecikir). */
+.menu-in {
+  transform-origin: top center;
+  animation: menu-in 0.35s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.menu-item-in {
+  animation: menu-item-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(60ms + var(--i, 0) * 45ms);
+}
+
+.menu-out {
+  transform-origin: top center;
+  pointer-events: none;
+  animation: menu-out 0.22s cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+/* Sayfa açılışı: üst düzey bölümler aşağıdan sırayla gelir (hareketi azalt açıksa süre sıfıra iner). */
+.page > * {
+  animation: rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+.page > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.page > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.page > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.page > :nth-child(n + 5) {
+  animation-delay: 280ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .marquee-track {
+    animation: none !important;
   }
 }

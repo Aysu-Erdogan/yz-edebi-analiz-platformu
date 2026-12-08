@@ -1,12 +1,52 @@
 import { createApp } from './app.js';
-import { EnvError, loadEnv } from './config/env.js';
+import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createLogger } from './lib/logger.js';
-import { createDb, pingDb } from './lib/prisma.js';
+import { createDb, pingDb, type Db } from './lib/prisma.js';
+import { createProviderRegistry } from './providers/registry.js';
+import { PrismaEvaluationRepository } from './repositories/prisma-evaluation.repository.js';
+import { PrismaExportRepository } from './repositories/prisma-export.repository.js';
+import { PrismaPromptTemplateRepository } from './repositories/prisma-prompt-template.repository.js';
+import { PrismaProviderModelRepository } from './repositories/prisma-provider-model.repository.js';
 import { PrismaRubricRepository } from './repositories/prisma-rubric.repository.js';
-import { createRubricService } from './services/rubric.service.js';
+import { PrismaTextLibraryRepository } from './repositories/prisma-text-library.repository.js';
+import { PrismaTextRepository } from './repositories/prisma-text.repository.js';
+import { createComparisonService } from './services/comparison.service.js';
+import { createEvaluationService } from './services/evaluation.service.js';
+import { createGenerationPreviewService } from './services/generation-preview.service.js';
+import { createPromptTemplateService } from './services/prompt-template.service.js';
+import { createRubricService, type RubricService } from './services/rubric.service.js';
 
 const VERSION = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+/** Karşılaştır sayfasının ucları: sağlayıcılar (anahtarlar süreç ortamından) ve kayıt defterleri. */
+function buildComparisonEndpoints(env: Env, db: Db, rubrics: RubricService) {
+  const models = new PrismaProviderModelRepository(db);
+  const providers = createProviderRegistry({
+    anthropicKey: env.ANTHROPIC_API_KEY,
+    googleKey: env.GEMINI_API_KEY,
+    openaiKey: env.OPENAI_API_KEY,
+    deepseekKey: env.DEEPSEEK_API_KEY,
+  });
+  const templates = createPromptTemplateService(new PrismaPromptTemplateRepository(db));
+  const comparisons = createComparisonService({
+    texts: new PrismaTextRepository(db),
+    models,
+    providers,
+    rubrics,
+    judgeModel: env.DEFAULT_JUDGE,
+    evaluation: createEvaluationService({
+      evaluations: new PrismaEvaluationRepository(db),
+      models,
+      templates,
+      rubrics,
+      providers,
+    }),
+  });
+  // "Yazdır": metin yazdıran, kayıt yazmayan uç (araştırma verisine karışmaz).
+  const previews = createGenerationPreviewService({ models, templates, providers });
+  return { comparisons, previews };
+}
 
 async function main(): Promise<void> {
   let env;
@@ -24,12 +64,21 @@ async function main(): Promise<void> {
   const logger = createLogger(env);
   const db = env.DATABASE_URL ? createDb(env.DATABASE_URL) : undefined;
 
+  const rubrics = db ? createRubricService(new PrismaRubricRepository(db)) : undefined;
+
+  const comparisonEndpoints =
+    db && rubrics ? buildComparisonEndpoints(env, db, rubrics) : undefined;
+
   const app = createApp({
     env,
     logger,
     version: VERSION,
     checkDb: db ? () => pingDb(db) : undefined,
-    rubrics: db ? createRubricService(new PrismaRubricRepository(db)) : undefined,
+    rubrics,
+    exports: db ? new PrismaExportRepository(db) : undefined,
+    comparisons: comparisonEndpoints?.comparisons,
+    previews: comparisonEndpoints?.previews,
+    texts: db ? new PrismaTextLibraryRepository(db) : undefined,
   });
 
   const server = app.listen(env.PORT, () => {

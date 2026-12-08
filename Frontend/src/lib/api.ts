@@ -3,12 +3,17 @@
  * Tüm hatalar ApiError olarak fırlatılır, böylece arayüz tek biçimde işleyebilir:
  *  - NETWORK_ERROR   : sunucuya ulaşılamadı (backend kapalı, ağ, CORS)
  *  - INVALID_RESPONSE: sunucu beklenen biçimde yanıt vermedi (ör. HTML hata sayfası)
+ *  - ABORTED         : istek iptal edildi (kullanıcı beklemeyi bıraktı ya da sayfadan ayrıldı); hata değildir
  *  - diğerleri       : backend'in döndürdüğü sabit hata kodu (VALIDATION_ERROR vb.)
  */
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
 
-export type ApiErrorCode = 'NETWORK_ERROR' | 'INVALID_RESPONSE' | 'HTTP_ERROR' | (string & {});
+/** Tarayıcının doğrudan açacağı adresler (dosya indirme gibi) için tam adres. */
+export const apiUrl = (path: string): string => `${API_BASE}${path}`;
+
+export type ApiErrorCode =
+  'NETWORK_ERROR' | 'INVALID_RESPONSE' | 'HTTP_ERROR' | 'ABORTED' | (string & {});
 
 export class ApiError extends Error {
   constructor(
@@ -24,6 +29,10 @@ export class ApiError extends Error {
 
   get isNetworkError(): boolean {
     return this.code === 'NETWORK_ERROR';
+  }
+
+  get isAborted(): boolean {
+    return this.code === 'ABORTED';
   }
 }
 
@@ -59,6 +68,10 @@ export async function apiRequest<T>(
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch (cause) {
+    // İptal bir ağ hatası değildir: "sunucuya ulaşılamıyor" denmemeli.
+    if (cause instanceof DOMException && cause.name === 'AbortError') {
+      throw new ApiError(0, 'ABORTED', 'İstek iptal edildi.', undefined, cause);
+    }
     // fetch yalnızca ağ düzeyindeki hatalarda reddedilir (HTTP hata kodlarında değil).
     throw new ApiError(
       0,
