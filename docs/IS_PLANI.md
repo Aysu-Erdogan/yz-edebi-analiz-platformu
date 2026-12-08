@@ -38,7 +38,7 @@ Sonuç: Mevcut kod **iyi bir arayüz taslağı ve fikir kanıtı**. Üzerine ekl
 8. Tek komutla (`docker compose up`) ayağa kalkan, demo verisi dolu bir kurulum.
 9. README, mimari belge, API belgesi (OpenAPI), kullanım kılavuzu ve test raporu hazır.
 
-**Kapsam dışı (bilinçli):** Çok kullanıcılı kayıt/üyelik sistemi, ödeme, mobil uygulama, kendi dil modelini eğitme, gerçek zamanlı çoklu kullanıcı işbirliği.
+**Kapsam dışı (bilinçli):** Çok kullanıcılı kayıt/üyelik sistemi ve kredi (teslimden sonraki isteğe bağlı **F8**'e alındı, 8 Ara 2026), ödeme, mobil uygulama, kendi dil modelini eğitme, gerçek zamanlı çoklu kullanıcı işbirliği.
 
 ## 3. Tasarım ilkeleri
 
@@ -345,6 +345,7 @@ Kısıtlar: **TÜBİTAK çalışması Ocak 2027 sonunda bitmeli**, bitirme rapor
 | Bitirme raporu | — | Şubat | Rapor yazımı (kod değil) | Rapor teslim |
 | İyileştirme | — | Mart–Mayıs | Ertelenen özellikler (aşağıda), sunum hazırlığı | Mayıs sunumu |
 | **F7** Gerçek rubrik | Etik kurul sonucuna bağlı | — | Gerçek rubrik içe aktarılır, eski sonuçlar yeniden puanlanır | Kod değişmeden rubrik değişti |
+| **F8** Üyelik, kişisel kütüphane, kredi | Teslimden sonra (Mart–Mayıs 2027), isteğe bağlı | — | Kayıt ve giriş, üyenin kendi kütüphanesi, krediyle sınırlı üretim, panelde kullanıcı yönetimi | Dondurulan sürüm ve araştırma verisi değişmedi, yetki ve kredi testleri geçti |
 
 ### Ocak'a kadar ZORUNLU (çekirdek)
 
@@ -354,7 +355,7 @@ Kısıtlar: **TÜBİTAK çalışması Ocak 2027 sonunda bitmeli**, bitirme rapor
 - MySQL, toplu iş kuyruğu, CSV/JSON dışa aktarım.
 - Temel istatistik: ortalama, ortanca, standart sapma, Kruskal-Wallis.
 - **4 sayfa:** (1) Karşılaştır, (2) Üretim ve Kütüphane (birleşik), (3) Sonuçlar ve Analiz, (4) Rubrik ve Hakkında.
-- Yönetici girişi, rate limit, girdi doğrulama, temel güvenlik.
+- Yönetici girişi, küçük yönetici paneli, rate limit, girdi doğrulama, temel güvenlik.
 - **28 öncelikli test senaryosu (P1):** T01–T19, T22, T24–T29, T31, T36.
 - Docker ile tek komut kurulum, README, ER ve UML diyagramları, test raporu.
 
@@ -425,6 +426,7 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 ### F4 — Güvenlik ve sağlamlaştırma (H11)
 - [ ] Yönetici girişi, yetkili uçlar.
 - [ ] Toplu üretimi arayüzden başlatma ve ilerleme çubuğu (T32): yönetici girişi ve iş uçlarına bağlı; F3'ten taşındı.
+- [ ] Küçük yönetici paneli (tek `/yonetim` sayfası, yalnızca yöneticiye açık): giriş, toplu üretim ve ilerleme (T32), iş durumu, harcama özeti (üretim kayıtlarındaki maliyetten), rubrik yükleme. Kullanıcı ve kredi yönetimi yok (F8). _(Eklendi 8 Ara 2026. Süre yetmezse yalnızca T32 ve rubrik yükleme kalır, harcama özeti F8'e kayar.)_
 - [ ] helmet, CORS ortamdan, rate limit, boyut sınırları, CSP.
 - [ ] Yük testi, yavaş sorgu/indeks gözden geçirme.
 - [ ] Düzgün kapanış, sağlık kontrolü, DB yeniden bağlanma.
@@ -451,6 +453,17 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 - [ ] Tüm metinleri yeni rubrikle yeniden puanla.
 - [ ] Uzman puanı girişini aç (izinle), uyum metrikleri (kappa/ICC).
 - [ ] Nihai analiz ve grafikler, makale/bildiri çıktısı.
+
+### F8 — Üyelik, kişisel kütüphane ve kredi (teslimden sonra, isteğe bağlı)
+Karar (8 Ara 2026): 10 Ocak dondurmasına girmez; Mart–Mayıs iyileştirme döneminde, ayrı dalda yapılır. Ön koşullar: dondurma sürümü etiketlenmiş (`v1.0-teslim`), TÜBİTAK sonuç raporu teslim edilmiş, F4'teki yönetici girişi ve paneli hazır. Ödeme yok: krediyi yönetici verir.
+- [ ] **Önce karar, sonra kod:** kişisel veri (e-posta, parola özeti, kullanıcının yazdığı metin) için KVKK ve etik kapsamı danışmanla teyit edilir; aydınlatma metni, hesap ve metin silme, saklama süresi yazılır. Etik onayın kapsamı üyelik verisini kapsamıyorsa F8 yalnızca yerel/demo kullanımla sınırlanır.
+- [ ] **Veri modeli (migration):** `Role`'e `member`; `Text.ownerId` (boş = araştırma verisi); kredi defteri (`credit_ledger`: kullanıcı, değişim, neden, üretim kaydı, tarih; bakiye defterden hesaplanır). Mevcut kayıtlar `ownerId = null` kalır.
+- [ ] **Kayıt, giriş, çıkış:** F4'teki parola ve çerez oturumu yeniden kullanılır; e-posta doğrulama; kayıt ve girişte hız sınırı. Parola sıfırlama e-posta gönderimi gerektirir, ayrı karar.
+- [ ] **Kişisel kütüphane:** Kütüphane üyede yalnızca kendi metinlerini gösterir; Karşılaştır'da girilen metinler (şimdi sahipsiz kaydedilen elle girişler) üyeye bağlanır; yazdırma ucu kayıt yazmaz, kaydetme istenirse F8'de eklenir. **Araştırma verisinin izolasyonu:** analiz ve dışa aktarma yalnızca `ownerId` boş ve üretim kaydı dolu metinleri alır; bu bir testle kilitlenir.
+- [ ] **Kredi:** yönetici başlangıç bakiyesini verir; üretim ve puanlama öncesi rezerv, sonra gerçek maliyetle düşüm, yarım kalan işte iade; bakiye yetmezse istek reddedilir. Ziyaretçi kotası üye kotasından küçüktür (üyeler daha çok harcayabilir).
+- [ ] **Yönetici panelinde kullanıcı yönetimi:** liste, kredi verme/alma, hesap kapatma.
+- [ ] **Testler:** başkasının metnini göremez, çift harcama olmaz, iade çalışır, araştırma verisi karışmaz; üyelik akışı için E2E.
+- [ ] **Belgeler:** ADR (üyelik ve kredi), OpenAPI ve ER güncellemesi, rapordaki sınırlılık bölümü.
 
 ## 15. Etik kurul beklerken stratejisi
 
