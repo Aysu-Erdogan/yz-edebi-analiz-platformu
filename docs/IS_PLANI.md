@@ -414,12 +414,12 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 - [x] Testler T13–T21, T36–T37. _(T13–T19 ve T37 yazıldı ve geçti; T36 yazıldı ve geçti (komut satırı düzeyinde); T20 yazıldı ve geçti (`npm run stability`); T21 yazıldı ve geçti (yeni rubrikle yeniden puanlama, MySQL testi))_
 
 ### F3 — Frontend (H7–H10)
-- [ ] Proje iskeleti: TS, Router, TanStack Query, API istemcisi (tip güvenli), hata sınırları. _(Kısmen F0'da yapıldı, hata sınırları kaldı)_
-- [ ] Tasarım sistemi (sıfırdan): F0'daki onaylı tasarım yönüne göre renkler, tipografi, düğme/form/kart/tablo/bildirim bileşenleri. `ui-ux-pro-max` ve `ui-styling` eklentileri kullanılır. Eski prototipin CSS'i (`legacy/Frontend`) kullanılmaz.
-- [ ] Sayfalar: Karşılaştır → Üretim → Kütüphane → Analiz → Rubrik → Hakkında.
-- [ ] Grafikler: radar (kriter), gruplu çubuk (model), ısı tablosu (model × tür).
-- [ ] Yükleniyor/boş/hata durumları, iptal ve yeniden deneme.
-- [ ] Erişilebilirlik ve mobil düzen.
+- [x] Proje iskeleti: TS, Router, TanStack Query, API istemcisi (tip güvenli), hata sınırları. _(İskelet F0'da (11 Kas 2026), hata sınırı ve "Beklemeyi bırak" iptali 7 Ara 2026'da yapıldı; rotalar ilk açılışta değil, sayfa açılınca yüklenir.)_
+- [x] Tasarım sistemi (sıfırdan): F0'daki onaylı tasarım yönüne göre renkler, tipografi, düğme/form/kart/tablo/bildirim bileşenleri. `ui-ux-pro-max` ve `ui-styling` eklentileri kullanılır. Eski prototipin CSS'i (`legacy/Frontend`) kullanılmaz. _(Yapıldı: tasarım sistemi 24 Kas 2026, **Nazire** kimliği ve Ferah paleti 7 Ara 2026; `Frontend/src/index.css` içinde kart, düğme, form alanı, rozet, tablo ve istatistik sınıfları. Ayrı bir bildirim (toast) bileşeni yok: durum ve uyarılar sayfada satır içi, `role="status"`/`"alert"` ile gösterilir.)_
+- [x] Sayfalar: Karşılaştır → Üretim → Kütüphane → Analiz → Rubrik → Hakkında. _(Yapıldı: Karşılaştır (24 Kas 2026; 7 Ara'da modele yazdırma), Üretim ve Kütüphane ile metin ayrıntısı (25 Kas), Sonuçlar ve Analiz (24 Kas), Rubrik ve Hakkında tek sayfada (24 Kas), bir de ana sayfa. Üretim ve Kütüphane tek sayfa; toplu üretimi başlatma T32 ile F4'te.)_
+- [x] Grafikler: radar (kriter), gruplu çubuk (model), ısı tablosu (model × tür). _(Yapıldı: Chart.js ile gruplu çubuk ve radar, tablo olarak ısı tablosu; her grafiğin yanında ekran okuyucu için tablo karşılığı var. Radar 7 Ara 2026'da Karşılaştır sonucuna da eklendi.)_
+- [x] Yükleniyor/boş/hata durumları, iptal ve yeniden deneme. _(Yapıldı: her sayfada yükleniyor, boş ve hata durumu; "Tekrar dene" Analiz, Kütüphane, Rubrik ve Metin ayrıntısında; Karşılaştır'da "Beklemeyi bırak" yalnızca tarayıcı tarafını durdurur, sunucudaki istek sürer ve ücretlendirilebilir (sunucu tarafı iptal yok, F4).)_
+- [x] Erişilebilirlik ve mobil düzen. _(Yapıldı: axe-core denetimi 25 Kas 2026 (9 sorun düzeltildi), "İçeriğe geç" bağlantısı, klavye ve odak, `prefers-reduced-motion`; 8 Ara 2026'da gerçek Chromium'da beş sayfada renk kontrastı dahil axe ve 390 px düzen denendi (T34, T35). Ekran okuyucuyla elle deneme ve gerçek telefonda deneme kayıtlı değil (F5'teki kullanılabilirlik denemesine kalır).)_
 - [x] Bileşen testleri + E2E (T29–T31, T33–T35). _(Yapıldı, 8 Ara 2026: 188 vitest bileşen testi ve 24 Playwright testi (`npm run e2e` Frontend'te; sahte API, yalnızca Chromium, renk kontrastı dahil axe ve 390 px düzen; CI'da ayrı `e2e` işi). T32 F4'e taşındı, 7 Ara 2026: toplu üretimi arayüzden başlatmak yönetici girişi ve iş uçları gerektirir.)_
 
 ### F4 — Güvenlik ve sağlamlaştırma (H11)
