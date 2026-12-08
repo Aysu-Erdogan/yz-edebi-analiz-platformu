@@ -23,6 +23,8 @@ const schema = z
       .default('info'),
     /** Virgülle ayrılmış izinli tarayıcı kaynakları. */
     CORS_ORIGINS: z.string().default('http://localhost:5173').transform(csv),
+    /** Önündeki ters vekil (nginx) sayısı; hız sınırı gerçek istemci adresini bununla okur. Doğrudan erişimde 0. */
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     DATABASE_URL: optionalString,
     // Sağlayıcı anahtarları isteğe bağlıdır: tanımsız sağlayıcı devre dışı sayılır (F1).
     GEMINI_API_KEY: optionalString,

@@ -43,6 +43,8 @@ services:
       NODE_ENV: production
       PORT: '3000'
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      # Önünde bir nginx var: hız sınırı istemciyi X-Forwarded-For'dan okur.
+      TRUST_PROXY: '1'
       # Kapsayıcı içinde veritabanı, "db" servis adıyla bulunur (.env'deki DATABASE_URL'in üzerine yazılır).
       DATABASE_URL: mysql://yz_app:${MYSQL_PASSWORD:-yz_dev_password}@db:3306/yz_edebi
     ports:
