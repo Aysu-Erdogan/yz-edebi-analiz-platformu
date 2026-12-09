@@ -38,7 +38,7 @@ Sonuç: Mevcut kod **iyi bir arayüz taslağı ve fikir kanıtı**. Üzerine ekl
 8. Tek komutla (`docker compose up`) ayağa kalkan, demo verisi dolu bir kurulum.
 9. README, mimari belge, API belgesi (OpenAPI), kullanım kılavuzu ve test raporu hazır.
 
-**Kapsam dışı (bilinçli):** Çok kullanıcılı kayıt/üyelik sistemi ve kredi (teslimden sonraki isteğe bağlı **F8**'e alındı, 8 Ara 2026), ödeme, mobil uygulama, kendi dil modelini eğitme, gerçek zamanlı çoklu kullanıcı işbirliği.
+**Kapsam dışı (bilinçli):** Halka açık kayıt/üyelik, e-posta doğrulama ve kişisel kütüphane (teslimden sonraki isteğe bağlı **F8**'e alındı, 8 Ara 2026), ödeme, mobil uygulama, kendi dil modelini eğitme, gerçek zamanlı çoklu kullanıcı işbirliği. Yöneticinin elle açtığı az sayıda hesap, kullanım takibi ve kredi limiti kapsam içidir (**F4B**, 9 Ara 2026).
 
 ## 3. Tasarım ilkeleri
 
@@ -339,13 +339,14 @@ Kısıtlar: **TÜBİTAK çalışması Ocak 2027 sonunda bitmeli**, bitirme rapor
 | **F1** Backend çekirdeği | H2–H3 | 23 Kas–6 Ara | Yapılandırma, rubrik modülü, sağlayıcı katmanı (Claude, Gemini, mock; OpenAI adaptörü hazır), üretim servisi, hata/log altyapısı | T01–T12 yeşil, rubrik ve üretim uçları çalışıyor |
 | **F2** Değerlendirme | H4 | 7–13 Ara | Yargıç motoru, basit DB tabanlı iş kuyruğu, toplu üretim/puanlama, dışa aktarım, temel istatistik | T13–T19 yeşil, Claude+Gemini ile ilk gerçek veri seti üretildi |
 | **F3** Frontend | H5–H6 | 14–27 Ara | 4 sayfa (aşağıda), grafikler, yükleniyor/hata durumları | Kritik akışlar tarayıcıda çalışıyor |
+| **F4B** Hesaplar, yönetici paneli, site ayarları | H6–H7 (F3 erken bitti) | 9–27 Ara (hedef) | Kullanıcı ve yönetici rolü, giriş sayfası ve role göre yönlendirme, kullanım defteri, kredi limiti, yönetici paneli (istatistik, site ayarları, toplu iş, rubrik yükleme) | Kullanıcı yalnızca kendi bakiyesiyle harcar, yönetici panelden istatistik görür ve sloganı/rengi değiştirir; araştırma verisi değişmedi. Yetişmezse kesme sırası F4B bölümünde |
 | **F4+F5** Güvenlik, test, hata ayıklama | H7 | 28 Ara–3 Oca | Yönetici girişi, rate limit, E2E testleri, hata listesi sıfırlama | 28 öncelikli senaryo (P1) geçti |
 | **F6** Dağıtım ve belgeler | H8 | 4–10 Oca | Docker, çevrimiçi demo, README, UML son hali, test raporu taslağı | **10 Ocak: yazılım dondu** |
 | Tampon ve veri | H9–H11 | 11–31 Oca | Gerçek rubrik varsa F7, 27 metinlik nihai veri seti, analiz, TÜBİTAK sonuç raporu için ekran görüntüleri/tablolar | TÜBİTAK raporu için tüm kanıtlar hazır |
 | Bitirme raporu | — | Şubat | Rapor yazımı (kod değil) | Rapor teslim |
 | İyileştirme | — | Mart–Mayıs | Ertelenen özellikler (aşağıda), sunum hazırlığı | Mayıs sunumu |
 | **F7** Gerçek rubrik | Etik kurul sonucuna bağlı | — | Gerçek rubrik içe aktarılır, eski sonuçlar yeniden puanlanır | Kod değişmeden rubrik değişti |
-| **F8** Üyelik, kişisel kütüphane, kredi | Teslimden sonra (Mart–Mayıs 2027), isteğe bağlı | — | Kayıt ve giriş, üyenin kendi kütüphanesi, krediyle sınırlı üretim, panelde kullanıcı yönetimi | Dondurulan sürüm ve araştırma verisi değişmedi, yetki ve kredi testleri geçti |
+| **F8** Halka açık üyelik, kişisel kütüphane | Teslimden sonra (Mart–Mayıs 2027), isteğe bağlı | — | Kendi kendine kayıt, e-posta doğrulama, üyenin kendi kütüphanesi, ziyaretçi kotası, hesap ve metin silme (hesaplar, kullanım defteri ve kredi F4B'de yapılır) | Dondurulan sürüm ve araştırma verisi değişmedi, yetki testleri geçti |
 
 ### Ocak'a kadar ZORUNLU (çekirdek)
 
@@ -355,7 +356,7 @@ Kısıtlar: **TÜBİTAK çalışması Ocak 2027 sonunda bitmeli**, bitirme rapor
 - MySQL, toplu iş kuyruğu, CSV/JSON dışa aktarım.
 - Temel istatistik: ortalama, ortanca, standart sapma, Kruskal-Wallis.
 - **4 sayfa:** (1) Karşılaştır, (2) Üretim ve Kütüphane (birleşik), (3) Sonuçlar ve Analiz, (4) Rubrik ve Hakkında.
-- Yönetici girişi, küçük yönetici paneli, rate limit, girdi doğrulama, temel güvenlik.
+- Yönetici girişi, küçük yönetici paneli (F4B'de, kapsamı 9 Ara 2026'da genişledi), rate limit, girdi doğrulama, temel güvenlik.
 - **28 öncelikli test senaryosu (P1):** T01–T19, T22, T24–T29, T31, T36.
 - Docker ile tek komut kurulum, README, ER ve UML diyagramları, test raporu.
 
@@ -417,21 +418,50 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 ### F3 — Frontend (H7–H10)
 - [x] Proje iskeleti: TS, Router, TanStack Query, API istemcisi (tip güvenli), hata sınırları. _(İskelet F0'da (11 Kas 2026), hata sınırı ve "Beklemeyi bırak" iptali 7 Ara 2026'da yapıldı; rotalar ilk açılışta değil, sayfa açılınca yüklenir.)_
 - [x] Tasarım sistemi (sıfırdan): F0'daki onaylı tasarım yönüne göre renkler, tipografi, düğme/form/kart/tablo/bildirim bileşenleri. `ui-ux-pro-max` ve `ui-styling` eklentileri kullanılır. Eski prototipin CSS'i (`legacy/Frontend`) kullanılmaz. _(Yapıldı: tasarım sistemi 24 Kas 2026, **Nazire** kimliği ve Ferah paleti 7 Ara 2026; `Frontend/src/index.css` içinde kart, düğme, form alanı, rozet, tablo ve istatistik sınıfları. Ayrı bir bildirim (toast) bileşeni yok: durum ve uyarılar sayfada satır içi, `role="status"`/`"alert"` ile gösterilir.)_
-- [x] Sayfalar: Karşılaştır → Üretim → Kütüphane → Analiz → Rubrik → Hakkında. _(Yapıldı: Karşılaştır (24 Kas 2026; 7 Ara'da modele yazdırma), Üretim ve Kütüphane ile metin ayrıntısı (25 Kas), Sonuçlar ve Analiz (24 Kas), Rubrik ve Hakkında tek sayfada (24 Kas), bir de ana sayfa. Üretim ve Kütüphane tek sayfa; toplu üretimi başlatma T32 ile F4'te.)_
+- [x] Sayfalar: Karşılaştır → Üretim → Kütüphane → Analiz → Rubrik → Hakkında. _(Yapıldı: Karşılaştır (24 Kas 2026; 7 Ara'da modele yazdırma), Üretim ve Kütüphane ile metin ayrıntısı (25 Kas), Sonuçlar ve Analiz (24 Kas), Rubrik ve Hakkında tek sayfada (24 Kas), bir de ana sayfa. Üretim ve Kütüphane tek sayfa; toplu üretimi başlatma T32 ile F4B'de.)_
 - [x] Grafikler: radar (kriter), gruplu çubuk (model), ısı tablosu (model × tür). _(Yapıldı: Chart.js ile gruplu çubuk ve radar, tablo olarak ısı tablosu; her grafiğin yanında ekran okuyucu için tablo karşılığı var. Radar 7 Ara 2026'da Karşılaştır sonucuna da eklendi.)_
 - [x] Yükleniyor/boş/hata durumları, iptal ve yeniden deneme. _(Yapıldı: her sayfada yükleniyor, boş ve hata durumu; "Tekrar dene" Analiz, Kütüphane, Rubrik ve Metin ayrıntısında; Karşılaştır'da "Beklemeyi bırak" yalnızca tarayıcı tarafını durdurur, sunucudaki istek sürer ve ücretlendirilebilir (sunucu tarafı iptal yok, F4).)_
 - [x] Erişilebilirlik ve mobil düzen. _(Yapıldı: axe-core denetimi 25 Kas 2026 (9 sorun düzeltildi), "İçeriğe geç" bağlantısı, klavye ve odak, `prefers-reduced-motion`; 8 Ara 2026'da gerçek Chromium'da beş sayfada renk kontrastı dahil axe ve 390 px düzen denendi (T34, T35). Ekran okuyucuyla elle deneme ve gerçek telefonda deneme kayıtlı değil (F5'teki kullanılabilirlik denemesine kalır).)_
-- [x] Bileşen testleri + E2E (T29–T31, T33–T35). _(Yapıldı, 8 Ara 2026: 188 vitest bileşen testi ve 24 Playwright testi (`npm run e2e` Frontend'te; sahte API, yalnızca Chromium, renk kontrastı dahil axe ve 390 px düzen; CI'da ayrı `e2e` işi). T32 F4'e taşındı, 7 Ara 2026: toplu üretimi arayüzden başlatmak yönetici girişi ve iş uçları gerektirir.)_
+- [x] Bileşen testleri + E2E (T29–T31, T33–T35). _(Yapıldı, 8 Ara 2026: 188 vitest bileşen testi ve 24 Playwright testi (`npm run e2e` Frontend'te; sahte API, yalnızca Chromium, renk kontrastı dahil axe ve 390 px düzen; CI'da ayrı `e2e` işi). T32 F4'e taşındı, 7 Ara 2026: toplu üretimi arayüzden başlatmak yönetici girişi ve iş uçları gerektirir; 9 Ara'da F4B'ye geçti.)_
 
 ### F4 — Güvenlik ve sağlamlaştırma (H11)
-- [ ] Yönetici girişi, yetkili uçlar. _(İlerleme 8 Ara 2026, dilim 2: giriş, çıkış ve `GET /auth/me` uçları, `requireAdmin` ara katmanı, `npm run admin -- olustur` hesap komutu ve ADR 0013 yapıldı (scrypt parola, imzalı httpOnly çerez, girişte hız sınırı). Kalan: yetkili uçlar (iş uçları, rubrik yükleme) ve giriş formu, dilim 3'te `/yonetim` paneliyle birlikte.)_
-- [ ] Toplu üretimi arayüzden başlatma ve ilerleme çubuğu (T32): yönetici girişi ve iş uçlarına bağlı; F3'ten taşındı.
-- [ ] Küçük yönetici paneli (tek `/yonetim` sayfası, yalnızca yöneticiye açık): giriş, toplu üretim ve ilerleme (T32), iş durumu, harcama özeti (üretim kayıtlarındaki maliyetten), rubrik yükleme. Kullanıcı ve kredi yönetimi yok (F8). _(Eklendi 8 Ara 2026. Süre yetmezse yalnızca T32 ve rubrik yükleme kalır, harcama özeti F8'e kayar.)_
+- [x] Yönetici girişi, yetkili uçlar. _(Yapıldı, 8 Ara 2026, dilim 2, PR #19: giriş, çıkış ve `GET /auth/me` uçları, `requireAdmin` ara katmanı, `npm run admin -- olustur` hesap komutu ve ADR 0013 (scrypt parola, imzalı httpOnly çerez, girişte hız sınırı). Yetkili uçlar, giriş formu ve kullanıcı rolü F4B'de.)_
+- _Taşındı, 9 Ara 2026: küçük yönetici paneli (`/yonetim`), toplu üretimi arayüzden başlatma ve ilerleme çubuğu (T32) ve rubrik yükleme **F4B**'de; harcama özeti kullanım defterinden gelen kullanıcı başına istatistiğe dönüştü._
 - [ ] helmet, CORS ortamdan, rate limit, boyut sınırları, CSP. _(İlerleme 8 Ara 2026: helmet, ortamdan CORS ve 200 KB gövde sınırı F1'den beri var; metin sınırları servislerde var (Karşılaştır: metin başına 20 000 karakter, en çok 3 metin). Ücretli iki uca (`POST /comparisons`, `POST /generations/preview`) istemci başına 10 dakikada 20 istek ortak sınırı bağlandı, aşılırsa 429 `RATE_LIMITED`; `TRUST_PROXY` ortam değişkeni nginx arkasında gerçek istemci adresini okutur. Kalan: arayüzü sunan nginx için CSP.)_
 - [ ] Yük testi, yavaş sorgu/indeks gözden geçirme.
 - [ ] Düzgün kapanış, sağlık kontrolü, DB yeniden bağlanma.
 - [ ] `npm audit`, Dependabot.
 - [ ] GitHub Actions sürümlerini güncelle (`actions/checkout`, `actions/setup-node`): CI'da "Node.js 20 kullanımdan kalkıyor" uyarısı var.
+
+### F4B — Hesaplar, yönetici paneli ve site ayarları (F4'ten ayrıldı)
+Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14–27 Ara penceresinde, 10 Ocak dondurmasından önce yapılır. Kayıt ucu yok: hesapları yönetici komutla açar; şimdilik **2 kullanıcı ve 1 yönetici**, e-postalar ve parolalar sahte. Site canlıya alınmayacak (yerel/demo): KVKK ve etik teyidi canlıya alınacağı güne, F8'deki "önce karar" maddesine kalır; ADR'ye de böyle yazılır. Parolalar komutun gizli isteminden girilir, sohbete ya da dosyaya yazılmaz.
+
+**Kesme sırası** (10 Ocak'a yetişmezse, önce bu sırayla kesilir): dilim 4 (T32 ve rubrik yükleme, zaten P2), sonra dilim 3 (site ayarları), sonra kredi limiti. Dilim 1 ve kullanım takibi (dilim 2'nin ilk yarısı) kalır. Dilim 2 büyük çıkarsa ikiye bölünür: defter ve istatistik, sonra kredi limiti.
+
+**Dilim 1 — Hesaplar ve giriş**
+- [ ] `Role`'e `member` (kullanıcı) eklenir; hesap komutuna `--rol member|admin`. İlk veri: 2 kullanıcı + 1 yönetici (sahte e-posta). ADR 0013 rol bölümüyle genişletilir.
+- [ ] Giriş sayfası `/giris`, ana sayfada "Giriş" düğmesi, çıkış. Girişten sonra kullanıcı Karşılaştır'a, yönetici `/yonetim`'e yönlenir. `/yonetim` yalnızca yöneticiye açık (arayüzde yönlendirme, API'de `requireAdmin`).
+- [ ] Ücretli uçlar (`POST /comparisons`, `POST /generations/preview`) girişli olur (kullanıcı ya da yönetici); okuma sayfaları ve araştırma verisi açık kalır. Mevcut istemci başına hız sınırı kalır.
+- [ ] Testler: yetki (401/403), rol yönlendirmesi, giriş akışı için E2E (sahte API).
+
+**Dilim 2 — Kullanım defteri, kredi ve istatistik**
+- [ ] **Kullanım defteri:** her ücretli çağrıda kullanıcı, işlem (karşılaştır/yazdır), tür (şiir/hikâye/deneme), model, giriş/çıkış token, tahmini dolar maliyeti ve tarih yazılır. Araştırma verisi (toplu üretim) deftere girmez; analiz ve dışa aktarma değişmez, bu bir testle kilitlenir.
+- [ ] **Kredi:** yönetici kullanıcıya kredi verir ya da geri alır (kredi defteri: kullanıcı, değişim, neden, tarih; bakiye defterden hesaplanır). Kredi birimi tahmini dolardır (ayrı bir birim yok). Çağrı öncesi bakiye kontrol edilir ve rezerv ayrılır, sonra gerçek maliyetle düşülür, çağrı hata verirse iade edilir; bakiye yetmezse istek reddedilir. Hata kodu ve ayrıntılar ADR'de.
+- [ ] **Panel istatistiği:** kullanıcı başına çağrı sayısı, harcanan tahmini dolar, kalan bakiye; en çok kullanılan tür ve model; tarihe göre dağılım. Kullanıcı listesi, kredi verme/alma.
+- [ ] Testler: çift harcama olmaz, bakiye bitince reddedilir, hatada iade, bir kullanıcı başkasının kaydını göremez, araştırma verisi karışmaz.
+
+**Dilim 3 — Site ayarları**
+- [ ] Ayar tablosu (anahtar-değer): yalnızca izin verilen anahtarlar (ana sayfa sloganı ve birkaç başlık metni, düğme ve vurgu renkleri). Serbest HTML ya da CSS yok; metin uzunluğu sınırlı ve düz metin olarak basılır, renk `#rrggbb` biçiminde olmalıdır.
+- [ ] Herkese açık okuma ucu; arayüz açılışta okur, renkleri CSS değişkenlerine yazar. Ayar yoksa şimdiki varsayılanlar çalışır, panelde "varsayılana dön" düğmesi vardır.
+- [ ] **Kontrast denetimi:** düğme rengi beyaz yazıyla en az 4,5:1 olmalı (WCAG); sunucu ve panel düşük kontrastı reddeder, axe testleri bozulmaz.
+- [ ] Testler: izin verilmeyen anahtar reddedilir, geçersiz ya da düşük kontrastlı renk reddedilir, varsayılana dönüş çalışır.
+
+**Dilim 4 — Toplu işler ve rubrik yükleme** (F4'ten taşındı)
+- [ ] İş uçları (plan, başlat, durum) yönetici girişiyle; çalışma yeri kararı açık: işçi sunucu içinde mi, komut satırında mı. Komut satırındaki "önce plan, sonra onay, bütçe zorunlu" akışı panele taşınır.
+- [ ] Toplu üretimde ilerleme çubuğu ve iş durumu (T32).
+- [ ] Rubrik yükleme ve etkinleştirme (yazma uçları, `requireAdmin`).
+
+**Belgeler:** ADR 0014 (roller, kullanım defteri ve kredi), ADR 0013 rol güncellemesi, OpenAPI, ER şeması, README (hesap komutu), rapordaki sınırlılık bölümü.
 
 ### F5 — Test ve hata ayıklama (H12–H13)
 - [ ] 38 senaryonun hepsi otomatik ya da belgeli elle test.
@@ -454,14 +484,14 @@ Her cuma çalışan bir sürüm ve kısa durum notu. Kapsamın daralması gereki
 - [ ] Uzman puanı girişini aç (izinle), uyum metrikleri (kappa/ICC).
 - [ ] Nihai analiz ve grafikler, makale/bildiri çıktısı.
 
-### F8 — Üyelik, kişisel kütüphane ve kredi (teslimden sonra, isteğe bağlı)
-Karar (8 Ara 2026): 10 Ocak dondurmasına girmez; Mart–Mayıs iyileştirme döneminde, ayrı dalda yapılır. Ön koşullar: dondurma sürümü etiketlenmiş (`v1.0-teslim`), TÜBİTAK sonuç raporu teslim edilmiş, F4'teki yönetici girişi ve paneli hazır. Ödeme yok: krediyi yönetici verir.
-- [ ] **Önce karar, sonra kod:** kişisel veri (e-posta, parola özeti, kullanıcının yazdığı metin) için KVKK ve etik kapsamı danışmanla teyit edilir; aydınlatma metni, hesap ve metin silme, saklama süresi yazılır. Etik onayın kapsamı üyelik verisini kapsamıyorsa F8 yalnızca yerel/demo kullanımla sınırlanır.
-- [ ] **Veri modeli (migration):** `Role`'e `member`; `Text.ownerId` (boş = araştırma verisi); kredi defteri (`credit_ledger`: kullanıcı, değişim, neden, üretim kaydı, tarih; bakiye defterden hesaplanır). Mevcut kayıtlar `ownerId = null` kalır.
-- [ ] **Kayıt, giriş, çıkış:** F4'teki parola ve çerez oturumu yeniden kullanılır; e-posta doğrulama; kayıt ve girişte hız sınırı. Parola sıfırlama e-posta gönderimi gerektirir, ayrı karar.
+### F8 — Halka açık üyelik ve kişisel kütüphane (teslimden sonra, isteğe bağlı)
+Karar (8 Ara 2026): 10 Ocak dondurmasına girmez; Mart–Mayıs iyileştirme döneminde, ayrı dalda yapılır. Ön koşullar: dondurma sürümü etiketlenmiş (`v1.0-teslim`), TÜBİTAK sonuç raporu teslim edilmiş, F4B'deki hesaplar, kullanım defteri ve kredi hazır. Ödeme yok: krediyi yönetici verir. **Güncelleme (9 Ara 2026):** roller, giriş, kullanım defteri, kredi ve panelde kredi yönetimi **F4B**'ye alındı; F8'de yalnızca halka açık kayıt ve kişisel kütüphane kalır.
+- [ ] **Önce karar, sonra kod:** kişisel veri (e-posta, parola özeti, kullanıcının yazdığı metin) için KVKK ve etik kapsamı danışmanla teyit edilir; aydınlatma metni, hesap ve metin silme, saklama süresi yazılır. Etik onayın kapsamı üyelik verisini kapsamıyorsa F8 yalnızca yerel/demo kullanımla sınırlanır. F4B bu maddeden muaftır: sahte hesaplarla yalnızca yerelde çalışır.
+- [ ] **Veri modeli (migration):** `Text.ownerId` (boş = araştırma verisi); mevcut kayıtlar `ownerId = null` kalır. _(`Role.member` ve kredi defteri F4B'de yapılır.)_
+- [ ] **Kayıt, giriş, çıkış:** F4/F4B'deki parola ve çerez oturumu (rollerle) yeniden kullanılır; kendi kendine kayıt, e-posta doğrulama; kayıt ve girişte hız sınırı. Parola sıfırlama e-posta gönderimi gerektirir, ayrı karar.
 - [ ] **Kişisel kütüphane:** Kütüphane üyede yalnızca kendi metinlerini gösterir; Karşılaştır'da girilen metinler (şimdi sahipsiz kaydedilen elle girişler) üyeye bağlanır; yazdırma ucu kayıt yazmaz, kaydetme istenirse F8'de eklenir. **Araştırma verisinin izolasyonu:** analiz ve dışa aktarma yalnızca `ownerId` boş ve üretim kaydı dolu metinleri alır; bu bir testle kilitlenir.
-- [ ] **Kredi:** yönetici başlangıç bakiyesini verir; üretim ve puanlama öncesi rezerv, sonra gerçek maliyetle düşüm, yarım kalan işte iade; bakiye yetmezse istek reddedilir. Ziyaretçi kotası üye kotasından küçüktür (üyeler daha çok harcayabilir).
-- [ ] **Yönetici panelinde kullanıcı yönetimi:** liste, kredi verme/alma, hesap kapatma.
+- [ ] **Kredi:** bakiye, rezerv/düşüm/iade ve bakiye yetmeyince reddetme F4B'de yapılır. F8'de kalan: ziyaretçi kotası (üye kotasından küçüktür) ve kayıt olan üyeye başlangıç bakiyesi.
+- [ ] **Yönetici panelinde kullanıcı yönetimi:** liste ve kredi verme/alma F4B'de yapılır. F8'de kalan: hesap kapatma ve silme.
 - [ ] **Testler:** başkasının metnini göremez, çift harcama olmaz, iade çalışır, araştırma verisi karışmaz; üyelik akışı için E2E.
 - [ ] **Belgeler:** ADR (üyelik ve kredi), OpenAPI ve ER güncellemesi, rapordaki sınırlılık bölümü.
 
