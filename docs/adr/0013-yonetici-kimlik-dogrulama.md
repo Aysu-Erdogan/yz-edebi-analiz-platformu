@@ -35,7 +35,7 @@ F4'e kadar tüm uçlar herkese açıktı; yazan ve ücretli çağrı yapan uçla
 - **Hız sınırı sayacı bellekte** ve `TRUST_PROXY=1` iken Compose'ta backend portu (3000) doğrudan açık: nginx atlanıp `X-Forwarded-For` uydurulabilir (PR 18 notu).
 - **`SESSION_SECRET` tanımsızken** her yeniden başlatma girişi düşürür; geliştirmede küçük bir rahatsızlık.
 - **Gizli parola istemi** (`scripts/admin.ts`) otomatik testle çalıştırılmadı; mantığı (`admin-cli.ts`) sahte girdiyle test edildi. İlk gerçek hesap açılırken elle denenir **[TODO]**.
-- **F8 (üyelik)** bu kararı genişletir: `member` rolü, hesap kapatma ve kayıt akışı. "Kullanıcı her istekte okunur" tasarımı hesap kapatmayı destekler.
+- **F4B** bu kararı genişletir: `member` rolü (hesaplar yine komutla açılır, kayıt ucu yok). **F8 (halka açık üyelik)** hesap kapatma ve kayıt akışını ekler. "Kullanıcı her istekte okunur" tasarımı hesap kapatmayı destekler.
 
 ## Doğrulama
 
