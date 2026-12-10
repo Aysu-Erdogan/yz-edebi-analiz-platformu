@@ -123,6 +123,17 @@ jobs:
         run: |
           curl --fail --silent --show-error http://localhost:8080/api/v1/health
           curl --fail --silent --show-error http://localhost:8080/ | grep -q "YZ Edebi Analiz"
+      # nginx, location kendi add_header satırını taşıyorsa sunucu düzeyindeki başlıkları göndermez;
+      # bu adım başlıkların sayfada ve statik dosyada gerçekten geldiğini gerçek nginx'ten doğrular.
+      - name: Güvenlik başlıkları (arayüz sayfası ve statik dosya)
+        run: |
+          page_headers=$(curl --fail --silent --show-error --dump-header - --output /dev/null http://localhost:8080/)
+          grep -qi "^content-security-policy: default-src 'self'" <<<"$page_headers"
+          grep -qi "^x-content-type-options: nosniff" <<<"$page_headers"
+          asset=$(curl --fail --silent --show-error http://localhost:8080/ | grep -oE '/assets/[^"]+\.js' | sed -n 1p)
+          test -n "$asset"
+          asset_headers=$(curl --fail --silent --show-error --dump-header - --output /dev/null "http://localhost:8080$asset")
+          grep -qi "^x-content-type-options: nosniff" <<<"$asset_headers"
       - name: Başarısızlıkta günlükler
         if: failure()
         run: docker compose logs --no-color

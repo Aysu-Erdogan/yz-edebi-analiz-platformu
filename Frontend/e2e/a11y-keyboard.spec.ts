@@ -3,6 +3,10 @@ import { comparisonWithThreeCriteria, expect, test } from './fake-api';
 import { compareThreeTexts, RESULT_SECTION } from './flows';
 import { PAGES } from './pages';
 
+// axe-core, sayfaya satır içi script olarak eklenir (a11y.ts); sıkı CSP bunu engellerdi. CSP ayrıca
+// csp.spec.ts'te sınanır, erişilebilirlik sonucu CSP'ye bağlı olmadığı için burada devre dışıdır.
+test.use({ bypassCSP: true });
+
 test.describe('T34: erişilebilirlik ve klavye', () => {
   for (const { name, path, ready } of PAGES) {
     test(`${name}: axe ihlali yok`, async ({ page }) => {
