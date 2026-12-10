@@ -9,7 +9,21 @@ export function createDb(databaseUrl: string): Db {
   return new PrismaClient({ adapter });
 }
 
-/** Sağlık kontrolü için basit sorgu. */
-export async function pingDb(db: Db): Promise<void> {
-  await db.$queryRaw`SELECT 1`;
+/**
+ * Sağlık kontrolü için basit sorgu. Veritabanı bağlantıyı açık tutup yanıt vermezse sürücü sonsuza dek
+ * bekler; süre sınırı, /health'in Docker'ın 5 sn'lik sağlık kontrolünden önce 503 dönmesini sağlar.
+ */
+export async function pingDb(db: Db, timeoutMs = 2000): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`veritabanı ${timeoutMs} ms içinde yanıt vermedi`)),
+      timeoutMs,
+    );
+  });
+  try {
+    await Promise.race([db.$queryRaw`SELECT 1`, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
