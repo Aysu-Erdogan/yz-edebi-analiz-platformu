@@ -134,6 +134,25 @@ jobs:
           test -n "$asset"
           asset_headers=$(curl --fail --silent --show-error --dump-header - --output /dev/null "http://localhost:8080$asset")
           grep -qi "^x-content-type-options: nosniff" <<<"$asset_headers"
+      # Gerçek MariaDB yeniden başlarken arka uç çökmemeli ve süreç yeniden başlamadan toparlanmalı:
+      # /health önce 503 verir (veritabanı açılana kadar), sonra kendiliğinden yeniden 200 olur.
+      - name: Veritabanı yeniden başlatılınca arka uç toparlanır
+        run: |
+          docker compose restart db
+          outage=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null http://localhost:8080/api/v1/health; then
+              echo "arka uç $attempt. denemede toparlandı (kesinti görüldü: $outage kez)"
+              restarts=$(docker inspect --format '{{.RestartCount}}' "$(docker compose ps -q backend)")
+              echo "arka uç kapsayıcısının yeniden başlama sayısı: $restarts"
+              test "$restarts" = "0"
+              exit 0
+            fi
+            outage=$((outage + 1))
+            sleep 2
+          done
+          echo "arka uç 120 sn içinde toparlanmadı"
+          exit 1
       - name: Başarısızlıkta günlükler
         if: failure()
         run: docker compose logs --no-color
