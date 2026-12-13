@@ -29,6 +29,8 @@
     "rubric": "tsx scripts/rubric.ts",
     "admin": "tsx scripts/admin.ts",
     "stats": "tsx scripts/stats.ts",
+    "load:seed": "tsx scripts/load-seed.ts",
+    "load:test": "tsx scripts/load-test.ts",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
