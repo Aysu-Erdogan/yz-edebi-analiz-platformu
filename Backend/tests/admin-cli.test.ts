@@ -17,45 +17,67 @@ async function setup(answers: string[]) {
 }
 
 describe('npm run admin -- olustur', () => {
-  it('parolayı iki kez ister, özetini kaydeder; çıktıda parola geçmez', async () => {
+  it('parolayı iki kez ister, özetini kaydeder, rolü --rol ile verilir; çıktıda parola geçmez', async () => {
     const { users, readPassword, lines, run } = await setup([GOOD, GOOD]);
-    const code = await run(['olustur', '--eposta', ` ${NEW_EMAIL.toUpperCase()} `]);
+    const code = await run([
+      'olustur',
+      '--eposta',
+      ` ${NEW_EMAIL.toUpperCase()} `,
+      '--rol',
+      'member',
+    ]);
     expect(code).toBe(0);
     expect(readPassword).toHaveBeenCalledTimes(2);
     const created = users.list.find((u) => u.email === NEW_EMAIL);
-    expect(created?.role).toBe('admin');
+    expect(created?.role).toBe('member');
     expect(created?.passwordHash).not.toContain(GOOD);
     expect(await verifyPassword(GOOD, created!.passwordHash)).toBe(true);
     expect(lines.join('\n')).toContain(NEW_EMAIL);
+    expect(lines.join('\n')).toContain('member');
     expect(lines.join('\n')).not.toContain(GOOD);
+  });
+
+  it('--rol admin yönetici hesabı açar', async () => {
+    const { users, run } = await setup([GOOD, GOOD]);
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'admin'])).toBe(0);
+    expect(users.list.find((u) => u.email === NEW_EMAIL)?.role).toBe('admin');
   });
 
   it('iki parola uyuşmazsa hesap açmaz (çıkış 1)', async () => {
     const { users, lines, run } = await setup([GOOD, `${GOOD}x`]);
-    expect(await run(['olustur', '--eposta', NEW_EMAIL])).toBe(1);
-    expect(users.list).toHaveLength(1);
+    const before = users.list.length;
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member'])).toBe(1);
+    expect(users.list).toHaveLength(before);
     expect(lines.join('\n')).toMatch(/uyuşmuyor/);
   });
 
   it('12 karakterden kısa parolayı reddeder (çıkış 1)', async () => {
     const { users, run } = await setup(['kisa-123', 'kisa-123']);
-    expect(await run(['olustur', '--eposta', NEW_EMAIL])).toBe(1);
-    expect(users.list).toHaveLength(1);
+    const before = users.list.length;
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member'])).toBe(1);
+    expect(users.list).toHaveLength(before);
   });
 
   it('e-posta zaten kayıtlıysa parola sormadan durur (çıkış 1)', async () => {
     const { readPassword, run } = await setup([GOOD, GOOD]);
-    expect(await run(['olustur', '--eposta', ADMIN.email])).toBe(1);
+    expect(await run(['olustur', '--eposta', ADMIN.email, '--rol', 'member'])).toBe(1);
     expect(readPassword).not.toHaveBeenCalled();
   });
 
-  it('geçersiz e-postada, eksik bayrakta ve bilinmeyen komutta kullanımı gösterir (çıkış 2)', async () => {
-    const { readPassword, lines, run } = await setup([GOOD, GOOD]);
-    expect(await run(['olustur', '--eposta', 'degil'])).toBe(2);
+  it('geçersiz e-postada, eksik ya da geçersiz --rol, eksik bayrakta ve bilinmeyen komutta kullanımı gösterir (çıkış 2)', async () => {
+    const { users, readPassword, lines, run } = await setup([GOOD, GOOD]);
+    const before = users.list.length;
+    expect(await run(['olustur', '--eposta', 'degil', '--rol', 'member'])).toBe(2);
+    // Rolsüz komut sessizce yönetici (ya da kullanıcı) açmamalı: rol her zaman açıkça yazılır.
+    expect(await run(['olustur', '--eposta', NEW_EMAIL])).toBe(2);
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'superadmin'])).toBe(2);
+    expect(await run(['olustur', '--rol', 'member'])).toBe(2);
     expect(await run(['olustur'])).toBe(2);
     expect(await run(['sil'])).toBe(2);
     expect(await run([])).toBe(2);
     expect(readPassword).not.toHaveBeenCalled();
+    expect(users.list).toHaveLength(before);
     expect(lines.join('\n')).toContain('Kullanım: npm run admin');
+    expect(lines.join('\n')).toContain('--rol');
   });
 });

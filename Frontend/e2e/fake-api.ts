@@ -1,4 +1,5 @@
 import { expect, test as base } from '@playwright/test';
+import { ADMIN_USER, MEMBER_USER } from '../src/test/accounts';
 import { report } from '../src/test/analytics-fixture';
 import { threeItems } from '../src/test/compare-fixture';
 import { texts } from '../src/test/library-fixture';
@@ -56,8 +57,20 @@ export interface FakeApi {
   restore(): void;
 }
 
+export const UNAUTHORIZED: Reply = {
+  error: { code: 'UNAUTHORIZED', message: 'Kimlik doğrulaması gerekli' },
+  status: 401,
+};
+
+/** Sayfa açılmadan önce oturumu ayarlar. Varsayılan: giriş yapmış kullanıcı (Karşılaştır formu açık). */
+export function setSession(api: FakeApi, session: 'guest' | 'member' | 'admin' = 'member') {
+  const user = session === 'admin' ? ADMIN_USER : MEMBER_USER;
+  api.set('GET /auth/me', session === 'guest' ? UNAUTHORIZED : { data: user });
+}
+
 // Gerçek veri değil: ekranın okuduğu biçimi sınayan vitest örnekleri (src/test) yeniden kullanılır.
 const defaults = (): Record<string, Reply> => ({
+  'GET /auth/me': { data: MEMBER_USER },
   'GET /health': {
     data: { status: 'ok', version: 'test', uptimeSeconds: 1, checks: { database: 'up' } },
   },

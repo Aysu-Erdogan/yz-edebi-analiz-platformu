@@ -1,8 +1,20 @@
 import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppError } from '../src/lib/errors.js';
 import type { ComparisonResult, ComparisonService } from '../src/services/comparison.service.js';
+import type { AuthService } from '../src/services/auth.service.js';
+import { authFixture } from './auth-helpers.js';
 import { buildTestApp } from './helpers.js';
+
+let auth: AuthService;
+let cookie: string;
+let adminCookie: string;
+beforeAll(async () => {
+  const fx = await authFixture();
+  auth = fx.auth;
+  cookie = fx.memberCookie;
+  adminCookie = fx.adminCookie;
+});
 
 const result: ComparisonResult = {
   genre: 'siir',
@@ -29,14 +41,14 @@ const result: ComparisonResult = {
 
 function app(compare: ComparisonService['compare'] = async () => result) {
   const service = { compare: vi.fn(compare) };
-  return { service, app: buildTestApp({ comparisons: service }) };
+  return { service, app: buildTestApp({ auth, comparisons: service }) };
 }
 
 describe('POST /comparisons', () => {
   it('gövdeyi servise verir ve sonucu zarfta döner', async () => {
     const { service, app: a } = app();
     const body = { genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] };
-    const res = await request(a).post('/api/v1/comparisons').send(body);
+    const res = await request(a).post('/api/v1/comparisons').set('Cookie', cookie).send(body);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, data: result });
     expect(service.compare).toHaveBeenCalledWith(body);
@@ -52,8 +64,9 @@ describe('POST /comparisons', () => {
       providers: { get: vi.fn() },
       judgeModel: 'x',
     });
-    const res = await request(buildTestApp({ comparisons: service }))
+    const res = await request(buildTestApp({ auth, comparisons: service }))
       .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
       .send({ genre: 'siir', theme: 'Doğa', items: [{ body: 'tek' }] });
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
@@ -66,6 +79,7 @@ describe('POST /comparisons', () => {
     );
     const res = await request(a)
       .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
       .send({ genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] });
     expect(res.status).toBe(503);
     expect(res.body.error).toMatchObject({
@@ -78,6 +92,7 @@ describe('POST /comparisons', () => {
     const { app: a } = app(() => Promise.reject(new Error('GİZLİ-AYRINTI sk-123')));
     const res = await request(a)
       .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
       .send({ genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] });
     expect(res.status).toBe(500);
     expect(JSON.stringify(res.body)).not.toContain('GİZLİ-AYRINTI');
@@ -87,6 +102,7 @@ describe('POST /comparisons', () => {
     const { service, app: a } = app();
     const res = await request(a)
       .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
       .set('Content-Type', 'application/json')
       .send('{bozuk');
     expect(res.status).toBe(400);
@@ -94,7 +110,40 @@ describe('POST /comparisons', () => {
   });
 
   it('servis yoksa (veritabanı yok) uç açılmaz: 404', async () => {
-    const res = await request(buildTestApp()).post('/api/v1/comparisons').send({});
+    const res = await request(buildTestApp())
+      .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
+      .send({});
     expect(res.status).toBe(404);
+  });
+});
+
+describe('POST /comparisons: giriş zorunlu', () => {
+  it('çerezsiz ve bozuk çerezle 401 UNAUTHORIZED verir, servis çağrılmaz', async () => {
+    const { service, app: a } = app();
+    const body = { genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] };
+    const anonymous = await request(a).post('/api/v1/comparisons').send(body);
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.body.error.code).toBe('UNAUTHORIZED');
+    const bad = await request(a)
+      .post('/api/v1/comparisons')
+      .set('Cookie', 'session=bozuk')
+      .send(body);
+    expect(bad.status).toBe(401);
+    expect(service.compare).not.toHaveBeenCalled();
+  });
+
+  it('yönetici de kullanıcı da geçer', async () => {
+    const { service, app: a } = app();
+    const body = { genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] };
+    for (const who of [cookie, adminCookie]) {
+      const res = await request(a).post('/api/v1/comparisons').set('Cookie', who).send(body);
+      expect(res.status).toBe(200);
+    }
+    expect(service.compare).toHaveBeenCalledTimes(2);
+  });
+
+  it('kimlik servisi olmadan ücretli uç açılmaz: uygulama kurulamaz (kapalı hata)', () => {
+    expect(() => buildTestApp({ comparisons: { compare: vi.fn() } })).toThrow(/kimlik/i);
   });
 });

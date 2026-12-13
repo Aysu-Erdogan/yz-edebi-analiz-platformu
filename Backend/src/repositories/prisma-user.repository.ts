@@ -1,6 +1,11 @@
 import { Prisma } from '../generated/prisma/client.js';
 import type { Db } from '../lib/prisma.js';
-import { DuplicateUserError, type StoredUser, type UserRepository } from './user.repository.js';
+import {
+  DuplicateUserError,
+  type Role,
+  type StoredUser,
+  type UserRepository,
+} from './user.repository.js';
 
 const select = { id: true, email: true, passwordHash: true, role: true } as const;
 
@@ -16,7 +21,7 @@ export class PrismaUserRepository implements UserRepository {
     return this.db.user.findUnique({ where: { id }, select });
   }
 
-  async create(input: { email: string; passwordHash: string }): Promise<StoredUser> {
+  async create(input: { email: string; passwordHash: string; role: Role }): Promise<StoredUser> {
     try {
       return await this.db.user.create({ data: input, select });
     } catch (error) {
