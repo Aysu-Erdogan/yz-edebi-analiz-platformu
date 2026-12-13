@@ -172,5 +172,15 @@ if (url) {
         scores: [{ criterionKey: 'imge', score: 3, comment: null }],
       });
     });
+
+    // Sayfalı okuma (büyük `in` listesi MySQL'de çok yavaşlıyor): sayfa sınırı sonucu değiştirmemeli.
+    it.each([1, 2, 3, 100])(
+      'sayfa boyutu %i: aynı kayıtlar, aynı sırayla, puanlarıyla',
+      async (pageSize) => {
+        const whole = await repo.listEvaluations();
+        expect(whole).toHaveLength(3);
+        expect(await new PrismaExportRepository(db, pageSize).listEvaluations()).toEqual(whole);
+      },
+    );
   });
 }
