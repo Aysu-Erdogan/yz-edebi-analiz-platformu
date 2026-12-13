@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { HealthStatus } from '../features/health/HealthStatus';
 import { apiUrl } from '../lib/api';
+import { useAuth, useLogout } from '../lib/auth';
 import { Brand } from './Brand';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -13,10 +14,16 @@ const NAV_ITEMS = [
   { to: '/rubrik', label: 'Rubrik ve Hakkında', short: 'Rubrik' },
 ] as const;
 
+// Menüde yalnızca yöneticiye görünür; giriş sayfası menüde değil, Giriş düğmesindedir.
+const ADMIN_ITEM = { to: '/yonetim', label: 'Yönetim', short: 'Yönetim' } as const;
+const LOGIN_ITEM = { to: '/giris', label: 'Giriş', short: 'Giriş' } as const;
+
 /** Adresin ait olduğu sayfanın adı (alt sayfalar üst sayfanınkini alır); menüde olmayan adres 404'tür. */
 function pageTitle(pathname: string): string {
   if (pathname === '/') return 'Ana sayfa';
-  const item = NAV_ITEMS.find((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
+  const item = [...NAV_ITEMS, ADMIN_ITEM, LOGIN_ITEM].find(
+    (i) => pathname === i.to || pathname.startsWith(`${i.to}/`),
+  );
   return item?.label ?? 'Sayfa bulunamadı';
 }
 
@@ -39,6 +46,10 @@ export function Layout() {
   const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed');
   const menuOpen = menu === 'open';
   const isHome = pathname === '/';
+  // `user`: undefined yükleniyor (düğme gösterilmez, yanlış titreme olmasın), null girişsiz.
+  const { user } = useAuth();
+  const logout = useLogout();
+  const items = user?.role === 'admin' ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
 
   // Tek sayfa uygulamasında sayfa yenilenmez: başlık sayfayı anlatmalı (WCAG 2.4.2) ve sayfa değişince odak
   // içeriğe taşınmalı ki ekran okuyucu ve klavye kullanıcısı yeni sayfayı fark etsin. İlk açılışta odak çalınmaz.
@@ -97,8 +108,9 @@ export function Layout() {
           </Link>
           <nav aria-label="Ana menü" className="mx-auto hidden lg:block">
             <ul className="flex gap-1">
-              {NAV_ITEMS.map((item) => (
-                <li key={item.to}>
+              {items.map((item) => (
+                // shortcut: Yönetim 1280 px'ten dar masaüstünde menüde yok (yazılar iki satıra sarılır); altbilgide ve telefon menüsünde var. Daha dar sığacak bir yönetici menüsü gerekirse yükselt.
+                <li key={item.to} className={item === ADMIN_ITEM ? 'hidden xl:block' : undefined}>
                   <NavLink to={item.to} className={linkClass}>
                     {item.label}
                   </NavLink>
@@ -106,6 +118,19 @@ export function Layout() {
               ))}
             </ul>
           </nav>
+          {user !== undefined && (
+            <div className="hidden shrink-0 lg:block">
+              {user ? (
+                <button type="button" className="btn btn-info" onClick={() => logout.mutate()}>
+                  Çıkış
+                </button>
+              ) : (
+                <Link to={LOGIN_ITEM.to} className="btn btn-primary">
+                  Giriş
+                </Link>
+              )}
+            </div>
+          )}
           <button
             type="button"
             className="border-ctrl ml-auto grid size-11 place-items-center rounded-full border lg:hidden"
@@ -143,13 +168,33 @@ export function Layout() {
               className={`${menu === 'closing' ? 'menu-out' : 'menu-in'} border-line bg-surface absolute top-[4.5rem] right-0 left-0 rounded-3xl border p-2 shadow-lg lg:hidden`}
             >
               <ul>
-                {NAV_ITEMS.map((item, i) => (
+                {items.map((item, i) => (
                   <li key={item.to} className="menu-item-in" style={{ '--i': i } as CSSProperties}>
                     <NavLink to={item.to} className={linkClass} onClick={closeMenu}>
                       {item.label}
                     </NavLink>
                   </li>
                 ))}
+                {user !== undefined && (
+                  <li className="menu-item-in" style={{ '--i': items.length } as CSSProperties}>
+                    {user ? (
+                      <button
+                        type="button"
+                        className={`${linkClass({ isActive: false })} w-full`}
+                        onClick={() => {
+                          closeMenu();
+                          logout.mutate();
+                        }}
+                      >
+                        Çıkış
+                      </button>
+                    ) : (
+                      <NavLink to={LOGIN_ITEM.to} className={linkClass} onClick={closeMenu}>
+                        {LOGIN_ITEM.label}
+                      </NavLink>
+                    )}
+                  </li>
+                )}
               </ul>
             </nav>
           )}
@@ -185,7 +230,7 @@ export function Layout() {
           <nav aria-label="Alt menü">
             <p className="eyebrow mb-3">Sayfalar</p>
             <ul className="space-y-2">
-              {NAV_ITEMS.map((item) => (
+              {items.map((item) => (
                 <li key={item.to}>
                   <Link to={item.to} className="hover:text-info-ink no-underline hover:underline">
                     {item.short}

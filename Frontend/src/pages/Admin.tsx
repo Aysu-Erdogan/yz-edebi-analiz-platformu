@@ -1,0 +1,40 @@
+import { Link, Navigate } from 'react-router-dom';
+import { Marker } from '../components/Marker';
+import { PageHeader } from '../components/PageHeader';
+import { useAuth } from '../lib/auth';
+
+/** Yönetim kabuğu (F4B dilim 1): yalnızca yöneticiye açık. Asıl paneller sonraki dilimlerde buraya gelir. */
+export function Admin() {
+  const { user } = useAuth();
+
+  if (user === undefined)
+    return (
+      <p role="status" className="text-muted py-16 text-center">
+        Oturum kontrol ediliyor…
+      </p>
+    );
+  if (user === null) return <Navigate to="/giris" replace />;
+
+  if (user.role !== 'admin')
+    return (
+      <div className="page space-y-8">
+        <PageHeader eyebrow="Yönetim" title={<Marker>Yetki yok</Marker>}>
+          Bu sayfa yalnızca yöneticiler içindir.
+        </PageHeader>
+        <Link to="/karsilastir" className="btn btn-info">
+          Karşılaştır'a dön
+        </Link>
+      </div>
+    );
+
+  return (
+    <div className="page space-y-8">
+      <PageHeader eyebrow="Yönetim" title={<Marker>Yönetim</Marker>}>
+        Giriş yapan yönetici: <strong>{user.email}</strong>
+      </PageHeader>
+      <div className="card">
+        <p>Kullanım takibi, site ayarları ve rubrik yükleme sonraki adımlarda burada olacak.</p>
+      </div>
+    </div>
+  );
+}

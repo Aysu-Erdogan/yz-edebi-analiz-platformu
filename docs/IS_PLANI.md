@@ -439,10 +439,10 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 **Kesme sırası** (10 Ocak'a yetişmezse, önce bu sırayla kesilir): dilim 4 (T32 ve rubrik yükleme, zaten P2), sonra dilim 3 (site ayarları), sonra kredi limiti. Dilim 1 ve kullanım takibi (dilim 2'nin ilk yarısı) kalır. Dilim 2 büyük çıkarsa ikiye bölünür: defter ve istatistik, sonra kredi limiti.
 
 **Dilim 1 — Hesaplar ve giriş**
-- [ ] `Role`'e `member` (kullanıcı) eklenir; hesap komutuna `--rol member|admin`. İlk veri: 2 kullanıcı + 1 yönetici (sahte e-posta). ADR 0013 rol bölümüyle genişletilir.
-- [ ] Giriş sayfası `/giris`, ana sayfada "Giriş" düğmesi, çıkış. Girişten sonra kullanıcı Karşılaştır'a, yönetici `/yonetim`'e yönlenir. `/yonetim` yalnızca yöneticiye açık (arayüzde yönlendirme, API'de `requireAdmin`).
-- [ ] Ücretli uçlar (`POST /comparisons`, `POST /generations/preview`) girişli olur (kullanıcı ya da yönetici); okuma sayfaları ve araştırma verisi açık kalır. Mevcut istemci başına hız sınırı kalır.
-- [ ] Testler: yetki (401/403), rol yönlendirmesi, giriş akışı için E2E (sahte API).
+- [x] `Role`'e `member` (kullanıcı) eklenir; hesap komutuna `--rol member|admin`. İlk veri: 2 kullanıcı + 1 yönetici (sahte e-posta). ADR 0013 rol bölümüyle genişletilir. **Yapıldı (13 Aralık):** `--rol` zorunlu (varsayılan yok), ADR 0013 madde 9. **[TODO]** İlk veriyi (2 kullanıcı + 1 yönetici) kullanıcı kendi terminalinde komutla açar; parolalar gizli istemle girilir.
+- [x] Giriş sayfası `/giris`, ana sayfada "Giriş" düğmesi, çıkış. Girişten sonra kullanıcı Karşılaştır'a, yönetici `/yonetim`'e yönlenir. `/yonetim` yalnızca yöneticiye açık (arayüzde yönlendirme, API'de `requireAdmin`). **Yapıldı:** giriş düğmesi tüm sayfaların üst çubuğunda (ve telefon menüsünde); yönetici menüsünde `Yönetim` 1280 px ve üstünde görünür, daha dar masaüstünde altbilgide ve telefon menüsünde.
+- [x] Ücretli uçlar (`POST /comparisons`, `POST /generations/preview`) girişli olur (kullanıcı ya da yönetici); okuma sayfaları ve araştırma verisi açık kalır. Mevcut istemci başına hız sınırı kalır. **Yapıldı:** `requireLogin` hız sınırından önce; kimlik servisi yoksa ücretli uçlar açılmaz (kapalı hata).
+- [x] Testler: yetki (401/403), rol yönlendirmesi, giriş akışı için E2E (sahte API). **Yapıldı:** Backend 770+ test, Frontend 198 test, Playwright 55+ test. **Doğrulanmadı:** gerçek tarayıcıda çerezle giriş (sahte API çerezi sınamaz).
 
 **Dilim 2 — Kullanım defteri, kredi ve istatistik**
 - [ ] **Kullanım defteri:** her ücretli çağrıda kullanıcı, işlem (karşılaştır/yazdır), tür (şiir/hikâye/deneme), model, giriş/çıkış token, tahmini dolar maliyeti ve tarih yazılır. Araştırma verisi (toplu üretim) deftere girmez; analiz ve dışa aktarma değişmez, bu bir testle kilitlenir.

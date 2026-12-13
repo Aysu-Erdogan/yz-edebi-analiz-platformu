@@ -419,11 +419,12 @@ paths:
         etkin tek modeline sorulur, metin geri verilir. HİÇBİR ŞEY KAYDEDİLMEZ (`generations`/`texts` yok), yani
         ziyaretçi denemeleri araştırma verisine karışmaz; metin sonra `POST /comparisons` ile "elle girilen"
         olarak kaydedilip puanlanır. Hakem sağlayıcısı (`deepseek`) kabul edilmez. GERÇEK, ÜCRETLİ çağrı yapar;
-        tahmini en yüksek maliyet $0,25'i aşıyorsa ya da model fiyatı bilinmiyorsa çağrı yapılmaz. Herkese açıktır
-        (yönetici girişi F4'te); istemci başına 10 dakikada 20 istek, `POST /comparisons` ile ortak bütçe, aşılırsa
-        429 `RATE_LIMITED` ve `Retry-After`.
+        tahmini en yüksek maliyet $0,25'i aşıyorsa ya da model fiyatı bilinmiyorsa çağrı yapılmaz. GİRİŞ GEREKİR
+        (kullanıcı ya da yönetici, `cookieAuth`): girişsiz istek 401 alır ve hız bütçesini tüketmez; istemci başına
+        10 dakikada 20 istek, `POST /comparisons` ile ortak bütçe, aşılırsa 429 `RATE_LIMITED` ve `Retry-After`.
       x-status: implemented
       operationId: previewGeneration
+      security: [{ cookieAuth: [] }]
       requestBody:
         required: true
         content:
@@ -458,6 +459,8 @@ paths:
                           costUsd: { type: [number, 'null'] }
         '400':
           $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         '429':
           $ref: '#/components/responses/Error'
         '503':
@@ -469,12 +472,14 @@ paths:
       description: |
         Metinler "elle girilen" olarak kaydedilir (model analizine girmez), her biri sistemin tek sabit hakemiyle
         (`DEFAULT_JUDGE`, varsayılan `deepseek-flash`) etkin rubrikle ayrı puanlanır. Hakem etiketi ve model adını
-        görmez. GERÇEK, ÜCRETLİ çağrı yapar; herkese açıktır (yönetici girişi F4'te). İstemci başına 10 dakikada
-        20 istek, `POST /generations/preview` ile ortak bütçe; aşılırsa 429 `RATE_LIMITED` ve `Retry-After`.
+        görmez. GERÇEK, ÜCRETLİ çağrı yapar; GİRİŞ GEREKİR (kullanıcı ya da yönetici, `cookieAuth`): girişsiz istek
+        401 alır ve hız bütçesini tüketmez. İstemci başına 10 dakikada 20 istek, `POST /generations/preview` ile
+        ortak bütçe; aşılırsa 429 `RATE_LIMITED` ve `Retry-After`.
         Biri puanlanamazsa o öğe `failed` döner, diğerlerinin sonucu korunur.
         Hakem, sağlayıcı anahtarı ya da etkin rubrik yoksa hiçbir kayıt açılmadan 503 / 404 döner.
       x-status: implemented
       operationId: compareTexts
+      security: [{ cookieAuth: [] }]
       requestBody:
         required: true
         content:
@@ -557,6 +562,8 @@ paths:
                           totalCostUsd: { type: [number, 'null'] }
         '400':
           $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
         '429':
@@ -625,12 +632,12 @@ paths:
   /auth/login:
     post:
       tags: [Kimlik]
-      summary: Yönetici girişi
+      summary: Giriş (kullanıcı ya da yönetici)
       description: |
         Oturum, imzalı `session` çerezinde tutulur (`HttpOnly`, `SameSite=Strict`, `Path=/api`, 8 saat; TLS
         arkasında `Secure`). Yanlış e-posta ve yanlış parola aynı 401 yanıtını verir. İstemci başına 15 dakikada
         10 BAŞARISIZ denemeden sonra 429 `RATE_LIMITED` (başarılı girişler sayılmaz). Hesaplar yalnızca
-        `npm run admin -- olustur` ile açılır; kayıt ucu yoktur (ADR 0013).
+        `npm run admin -- olustur --eposta <e-posta> --rol <member|admin>` ile açılır; kayıt ucu yoktur (ADR 0013).
       x-status: implemented
       operationId: login
       requestBody:
@@ -725,7 +732,10 @@ components:
       properties:
         id: { type: integer }
         email: { type: string, format: email }
-        role: { type: string, enum: [admin] }
+        role:
+          type: string
+          enum: [admin, member]
+          description: '`admin`: yönetici. `member`: kullanıcı (ücretli uçları kullanır, yönetim uçlarına giremez).'
     ErrorEnvelope:
       type: object
       required: [success, error]

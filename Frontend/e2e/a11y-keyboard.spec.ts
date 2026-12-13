@@ -1,5 +1,5 @@
 import { expectNoA11yViolations } from './a11y';
-import { comparisonWithThreeCriteria, expect, test } from './fake-api';
+import { comparisonWithThreeCriteria, expect, setSession, test } from './fake-api';
 import { compareThreeTexts, RESULT_SECTION } from './flows';
 import { PAGES } from './pages';
 
@@ -8,8 +8,9 @@ import { PAGES } from './pages';
 test.use({ bypassCSP: true });
 
 test.describe('T34: erişilebilirlik ve klavye', () => {
-  for (const { name, path, ready } of PAGES) {
-    test(`${name}: axe ihlali yok`, async ({ page }) => {
+  for (const { name, path, session, ready } of PAGES) {
+    test(`${name}: axe ihlali yok`, async ({ page, api }) => {
+      setSession(api, session);
       await page.goto(path);
       await expect(ready(page)).toBeVisible();
 

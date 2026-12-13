@@ -7,6 +7,7 @@ import App from './App';
 import { createQueryClient } from './lib/query-client';
 import { envelope, report } from './test/analytics-fixture';
 import { expectNoA11yViolations } from './test/axe';
+import { ADMIN_USER, MEMBER_USER, unauthorized } from './test/auth-fixture';
 import { threeItems } from './test/compare-fixture';
 import { detail, texts } from './test/library-fixture';
 // Tam rubrik (düzeyleriyle): Rubrik sayfası bunu okur, Analiz sayfası yalnızca kriter adlarını.
@@ -27,6 +28,8 @@ function stubApi(mode: Mode = 'ok', over: Record<string, () => Response> = {}) {
       const route = Object.keys(over).find((key) => url.includes(key));
       if (route) return Promise.resolve(over[route]!());
       if (mode === 'down') return Promise.reject(new TypeError('Failed to fetch'));
+      // Varsayılan oturum: giriş yapmış kullanıcı (Karşılaştır formu açık). Girişsiz için `over` ile 401 verilir.
+      if (url.endsWith('/auth/me')) return Promise.resolve(envelope(MEMBER_USER));
       if (url.includes('/comparisons') && init?.method === 'POST')
         return Promise.resolve(envelope(threeItems));
       if (url.includes('/analytics/stats')) return Promise.resolve(envelope(report));
@@ -59,7 +62,8 @@ beforeEach(() => {
 });
 
 async function fillCompare(a = 'Yaprak düşer.', b = 'Rüzgâr eser.') {
-  await userEvent.type(screen.getByLabelText('Metin A içeriği'), a);
+  // Form, oturum kontrolü bitince açılır.
+  await userEvent.type(await screen.findByLabelText('Metin A içeriği'), a);
   if (b) await userEvent.type(screen.getByLabelText('Metin B içeriği'), b);
 }
 
@@ -111,6 +115,41 @@ describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (
     await fillCompare();
     await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
     await screen.findByText(/Karşılaştırma yapılamadı/);
+    await expectNoA11yViolations();
+  });
+
+  it('Karşılaştır: girişsiz kullanıcıya giriş uyarısı, Giriş düğmesiyle', async () => {
+    stubApi('ok', { '/auth/me': () => unauthorized() });
+    renderApp('/karsilastir');
+    await screen.findByText('Devam etmek için giriş yapın.');
+    await screen.findByRole('link', { name: 'Giriş' });
+    await expectNoA11yViolations();
+  });
+
+  it('Giriş: boş form ve hatalı parola iletisi', async () => {
+    stubApi('ok', {
+      '/auth/me': () => unauthorized(),
+      '/auth/login': () => unauthorized('E-posta ya da parola hatalı'),
+    });
+    renderApp('/giris');
+    await userEvent.type(await screen.findByLabelText('E-posta'), 'kullanici@example.com');
+    await expectNoA11yViolations();
+    await userEvent.type(screen.getByLabelText('Parola'), 'yanlis-parola-123');
+    await userEvent.click(screen.getByRole('button', { name: 'Giriş yap' }));
+    await screen.findByRole('alert');
+    await expectNoA11yViolations();
+  });
+
+  it('Yönetim: yönetici kabuğu ve kullanıcıya "Yetki yok"', async () => {
+    stubApi('ok', { '/auth/me': () => envelope(ADMIN_USER) });
+    const admin = renderApp('/yonetim');
+    await screen.findByText(ADMIN_USER.email);
+    await expectNoA11yViolations();
+    admin.unmount();
+
+    stubApi();
+    renderApp('/yonetim');
+    await screen.findByRole('heading', { level: 1, name: 'Yetki yok' });
     await expectNoA11yViolations();
   });
 

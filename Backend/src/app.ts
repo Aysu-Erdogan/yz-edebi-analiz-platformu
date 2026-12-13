@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.js';
 import type { Logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { requireLogin } from './middleware/auth.js';
 import { createPaidCallLimiter } from './middleware/rate-limit.js';
 import type { ExportRepository } from './repositories/export.repository.js';
 import { createAnalyticsRouter } from './routes/analytics.js';
@@ -54,6 +55,11 @@ export function createApp({
   texts,
   auth,
 }: AppDeps): Express {
+  // Ücretli uçlar girişsiz açılmaz: kimlik servisi yoksa uygulama hiç kurulmaz (hata durumunda kapalı kalır).
+  if ((comparisons || previews) && !auth) {
+    throw new Error('Ücretli uçlar (karşılaştırma, yazdırma) için kimlik servisi (auth) gerekir');
+  }
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY);
@@ -85,7 +91,10 @@ export function createApp({
   app.use(express.json({ limit: '200kb' }));
 
   const api = express.Router();
-  api.post(['/comparisons', '/generations/preview'], createPaidCallLimiter());
+  // Önce giriş, sonra hız sınırı: girişsiz istekler 401 alır ve aynı adresteki kullanıcının bütçesini tüketmez.
+  if (auth) {
+    api.post(['/comparisons', '/generations/preview'], requireLogin(auth), createPaidCallLimiter());
+  }
   api.use(createHealthRouter({ version, checkDb }));
   if (auth) api.use(createAuthRouter(auth));
   if (rubrics) api.use(createRubricsRouter(rubrics));

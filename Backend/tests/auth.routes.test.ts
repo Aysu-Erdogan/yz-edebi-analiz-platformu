@@ -3,9 +3,9 @@ import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseEnv } from '../src/config/env.js';
 import { errorHandler } from '../src/middleware/error-handler.js';
-import { requireAdmin } from '../src/middleware/auth.js';
+import { requireAdmin, requireLogin } from '../src/middleware/auth.js';
 import { createAuthService, type AuthService } from '../src/services/auth.service.js';
-import { ADMIN, SECRET, fakeUsers } from './auth-helpers.js';
+import { ADMIN, MEMBER, SECRET, fakeUsers } from './auth-helpers.js';
 import { buildTestApp } from './helpers.js';
 
 let users: Awaited<ReturnType<typeof fakeUsers>>;
@@ -22,6 +22,14 @@ const sessionCookie = (res: request.Response) =>
   );
 
 describe('POST /auth/login', () => {
+  it('kullanıcı (member) hesabıyla da girilir; yanıtta rolü member görünür', async () => {
+    const res = await request(buildTestApp({ auth }))
+      .post('/api/v1/auth/login')
+      .send({ email: MEMBER.email, password: MEMBER.password });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ id: 2, email: MEMBER.email, role: 'member' });
+  });
+
   it('çerezi httpOnly, SameSite=Strict ve /api yoluyla verir; gövdede parola ya da belirteç yoktur', async () => {
     const res = await request(buildTestApp({ auth })).post('/api/v1/auth/login').send(credentials);
     expect(res.status).toBe(200);
@@ -128,6 +136,13 @@ describe('requireAdmin', () => {
     expect(bad.status).toBe(401);
   });
 
+  it('kullanıcı (member) oturumunda 403 FORBIDDEN verir', async () => {
+    const { token } = await auth.login({ email: MEMBER.email, password: MEMBER.password });
+    const res = await request(probe()).get('/gizli').set('Cookie', `session=${token}`);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
   it('geçerli oturumla geçer ve kullanıcıyı res.locals.user içine koyar', async () => {
     const { token } = await auth.login(credentials);
     const res = await request(probe())
@@ -135,5 +150,31 @@ describe('requireAdmin', () => {
       .set('Cookie', `diger=1; session=${token}; baska=2`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ email: ADMIN.email });
+  });
+});
+
+describe('requireLogin', () => {
+  const probe = () =>
+    express()
+      .get('/ozel', requireLogin(auth), (_req, res) => {
+        res.json(res.locals.user);
+      })
+      .use(errorHandler);
+
+  it('çerez yokken ya da bozukken 401 verir', async () => {
+    expect((await request(probe()).get('/ozel')).status).toBe(401);
+    expect((await request(probe()).get('/ozel').set('Cookie', 'session=bozuk')).status).toBe(401);
+  });
+
+  it('yönetici ve kullanıcı oturumuyla geçer, kullanıcıyı (rolüyle) res.locals.user içine koyar', async () => {
+    for (const [who, role] of [
+      [ADMIN, 'admin'],
+      [MEMBER, 'member'],
+    ] as const) {
+      const { token } = await auth.login({ email: who.email, password: who.password });
+      const res = await request(probe()).get('/ozel').set('Cookie', `session=${token}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ email: who.email, role });
+    }
   });
 });

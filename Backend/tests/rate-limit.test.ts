@@ -1,8 +1,18 @@
 import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { parseEnv } from '../src/config/env.js';
 import { PAID_CALL_LIMIT } from '../src/middleware/rate-limit.js';
+import type { AuthService } from '../src/services/auth.service.js';
+import { authFixture } from './auth-helpers.js';
 import { buildTestApp } from './helpers.js';
+
+let auth: AuthService;
+let cookie: string;
+beforeAll(async () => {
+  const fx = await authFixture();
+  auth = fx.auth;
+  cookie = fx.memberCookie;
+});
 
 const compareBody = { genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] };
 const previewBody = { genre: 'siir', theme: 'Doğa', provider: 'anthropic' };
@@ -12,6 +22,7 @@ function paidApp(env = parseEnv({ NODE_ENV: 'test' })) {
   const preview = vi.fn(async () => ({}));
   const app = buildTestApp({
     env,
+    auth,
     comparisons: { compare } as never,
     previews: { preview } as never,
   });
@@ -22,10 +33,16 @@ describe('ücretli uçlarda hız sınırı', () => {
   it('sınır dolunca 429 RATE_LIMITED döner, servis çağrılmaz ve Retry-After verilir', async () => {
     const { app, compare } = paidApp();
     for (let i = 0; i < PAID_CALL_LIMIT; i++) {
-      const ok = await request(app).post('/api/v1/comparisons').send(compareBody);
+      const ok = await request(app)
+        .post('/api/v1/comparisons')
+        .set('Cookie', cookie)
+        .send(compareBody);
       expect(ok.status).toBe(200);
     }
-    const res = await request(app).post('/api/v1/comparisons').send(compareBody);
+    const res = await request(app)
+      .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
+      .send(compareBody);
     expect(res.status).toBe(429);
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe('RATE_LIMITED');
@@ -36,11 +53,28 @@ describe('ücretli uçlarda hız sınırı', () => {
   it('Karşılaştır ve yazdır aynı bütçeyi paylaşır', async () => {
     const { app, preview } = paidApp();
     for (let i = 0; i < PAID_CALL_LIMIT; i++) {
-      await request(app).post('/api/v1/comparisons').send(compareBody);
+      await request(app).post('/api/v1/comparisons').set('Cookie', cookie).send(compareBody);
     }
-    const res = await request(app).post('/api/v1/generations/preview').send(previewBody);
+    const res = await request(app)
+      .post('/api/v1/generations/preview')
+      .set('Cookie', cookie)
+      .send(previewBody);
     expect(res.status).toBe(429);
     expect(preview).not.toHaveBeenCalled();
+  });
+
+  it('girişsiz istekler 401 alır ve bütçeyi tüketmez (aynı adresteki giriş yapmış kullanıcı engellenmez)', async () => {
+    const { app, compare } = paidApp();
+    for (let i = 0; i < PAID_CALL_LIMIT + 5; i++) {
+      const res = await request(app).post('/api/v1/comparisons').send(compareBody);
+      expect(res.status).toBe(401);
+    }
+    const ok = await request(app)
+      .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
+      .send(compareBody);
+    expect(ok.status).toBe(200);
+    expect(compare).toHaveBeenCalledTimes(1);
   });
 
   it('okuma uçları (sağlık kontrolü) sınırlanmaz', async () => {
@@ -56,15 +90,18 @@ describe('ücretli uçlarda hız sınırı', () => {
     for (let i = 0; i < PAID_CALL_LIMIT; i++) {
       await request(app)
         .post('/api/v1/comparisons')
+        .set('Cookie', cookie)
         .set('X-Forwarded-For', '203.0.113.1')
         .send(compareBody);
     }
     const dolu = await request(app)
       .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
       .set('X-Forwarded-For', '203.0.113.1')
       .send(compareBody);
     const baska = await request(app)
       .post('/api/v1/comparisons')
+      .set('Cookie', cookie)
       .set('X-Forwarded-For', '203.0.113.2')
       .send(compareBody);
     expect(dolu.status).toBe(429);

@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { AppError } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
 import { signSession, verifySession } from '../lib/session.js';
-import type { StoredUser, UserRepository } from '../repositories/user.repository.js';
+import type { Role, StoredUser, UserRepository } from '../repositories/user.repository.js';
 
 export interface AuthUser {
   id: number;
   email: string;
-  role: 'admin';
+  role: Role;
 }
 
 export interface LoginResult {

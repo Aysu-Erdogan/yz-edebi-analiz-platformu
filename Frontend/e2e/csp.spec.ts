@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { comparisonWithThreeCriteria, expect, test } from './fake-api';
+import { comparisonWithThreeCriteria, expect, setSession, test } from './fake-api';
 import { compareThreeTexts, RESULT_SECTION } from './flows';
 import { PAGES } from './pages';
 
@@ -53,8 +53,9 @@ test.describe('F4: İçerik Güvenliği Politikası (CSP)', () => {
     test.describe(`hareket tercihi: ${motion}`, () => {
       test.use({ reducedMotion: motion });
 
-      for (const { name, path, ready } of PAGES) {
-        test(`${name}: CSP ihlali yok`, async ({ page }) => {
+      for (const { name, path, session, ready } of PAGES) {
+        test(`${name}: CSP ihlali yok`, async ({ page, api }) => {
+          setSession(api, session);
           await watchCspViolations(page);
           await page.goto(path);
           await expect(ready(page)).toBeVisible();

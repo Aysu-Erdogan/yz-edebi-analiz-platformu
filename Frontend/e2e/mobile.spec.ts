@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { comparisonWithThreeCriteria, expect, test } from './fake-api';
+import { comparisonWithThreeCriteria, expect, setSession, test } from './fake-api';
 import { compareThreeTexts, RESULT_SECTION } from './flows';
 import { PAGES } from './pages';
 
@@ -10,8 +10,9 @@ const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 test.describe('T35: mobil düzen (390 px)', () => {
-  for (const { name, path, ready } of PAGES) {
-    test(`${name}: yatay taşmaz`, async ({ page }) => {
+  for (const { name, path, session, ready } of PAGES) {
+    test(`${name}: yatay taşmaz`, async ({ page, api }) => {
+      setSession(api, session);
       await page.goto(path);
       await expect(ready(page)).toBeVisible();
 

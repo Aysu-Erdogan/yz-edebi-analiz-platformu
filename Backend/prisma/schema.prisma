@@ -52,6 +52,7 @@ enum PromptKind {
 
 enum Role {
   admin
+  member
 }
 
 // ---------------------------------------------------------------- Modeller
@@ -254,12 +255,12 @@ model Job {
   @@map("jobs")
 }
 
-/// Yalnızca yönetici hesabı (F4).
+/// Hesaplar (F4, F4B): yönetici ve kullanıcı. Rol varsayılanı en az yetkili olandır; yönetici her zaman açıkça verilir.
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique @db.VarChar(190)
   passwordHash String   @map("password_hash") @db.VarChar(255)
-  role         Role     @default(admin)
+  role         Role     @default(member)
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@map("users")
