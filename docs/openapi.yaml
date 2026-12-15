@@ -30,6 +30,8 @@ tags:
     description: Özet, istatistik ve dışa aktarım
   - name: Kimlik
     description: Yönetici girişi
+  - name: Yönetim
+    description: Yalnızca yöneticiye açık uçlar (kullanım özeti)
 
 paths:
   /health:
@@ -557,6 +559,8 @@ paths:
                                       score: { type: integer, description: Ham puan (rubrik ölçeğinde) }
                                       normalized: { type: number, description: 0-100 karşılığı }
                                       comment: { type: string }
+                                inputTokens: { type: integer, description: Hakem çağrısının giriş token sayısı (yalnızca succeeded) }
+                                outputTokens: { type: integer, description: Hakem çağrısının çıkış token sayısı (yalnızca succeeded) }
                                 costUsd: { type: [number, 'null'], description: Yalnızca succeeded }
                                 error: { type: string, description: Yalnızca failed }
                           totalCostUsd: { type: [number, 'null'] }
@@ -700,6 +704,58 @@ paths:
                       data: { $ref: '#/components/schemas/AuthUser' }
         '401':
           $ref: '#/components/responses/Error'
+  /admin/usage:
+    get:
+      tags: [Yönetim]
+      summary: Kullanım defteri özeti
+      description: |
+        Ücretli çağrıların (Karşılaştır, Yazdır) özeti: kullanıcı başına çağrı sayısı ve tahmini harcama, tür, model ve
+        gün (UTC) dağılımı. YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Dolar değerleri tahmindir,
+        fatura değildir; maliyeti ölçülemeyen çağrı 0 sayılır. Parola özeti yanıta girmez. Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: getAdminUsage
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Kullanım özeti
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [totals, users, byGenre, byModel, byDay]
+                        properties:
+                          totals:
+                            type: object
+                            properties:
+                              calls: { type: integer }
+                              costUsd: { type: number }
+                          users:
+                            type: array
+                            description: Harcamaya göre azalan. Çağrısı olmayan hesaplar da listelenir.
+                            items:
+                              type: object
+                              properties:
+                                userId: { type: integer }
+                                email: { type: string }
+                                role: { type: string, enum: [admin, member] }
+                                calls: { type: integer }
+                                costUsd: { type: number }
+                                lastAt: { type: [string, 'null'], format: date-time }
+                          byGenre: { $ref: '#/components/schemas/UsageGroups' }
+                          byModel: { $ref: '#/components/schemas/UsageGroups' }
+                          byDay:
+                            allOf:
+                              - $ref: '#/components/schemas/UsageGroups'
+                              - description: Anahtar UTC günüdür (YYYY-MM-DD), artan sırada
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
 
 components:
   securitySchemes:
@@ -736,6 +792,16 @@ components:
           type: string
           enum: [admin, member]
           description: '`admin`: yönetici. `member`: kullanıcı (ücretli uçları kullanır, yönetim uçlarına giremez).'
+    UsageGroups:
+      type: array
+      description: Çağrı sayısına göre azalan (gün için tarihe göre artan) gruplar
+      items:
+        type: object
+        required: [key, calls, costUsd]
+        properties:
+          key: { type: string }
+          calls: { type: integer }
+          costUsd: { type: number, description: Tahmini dolar; fatura değildir }
     ErrorEnvelope:
       type: object
       required: [success, error]

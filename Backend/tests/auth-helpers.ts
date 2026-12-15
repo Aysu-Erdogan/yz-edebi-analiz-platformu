@@ -21,6 +21,7 @@ export async function fakeUsers(): Promise<UserRepository & { list: StoredUser[]
     list,
     findByEmail: async (email) => list.find((u) => u.email === email) ?? null,
     findById: async (id) => list.find((u) => u.id === id) ?? null,
+    findAll: async () => [...list],
     create: async ({ email, passwordHash, role }) => {
       const user: StoredUser = { id: list.length + 1, email, passwordHash, role };
       list.push(user);

@@ -18,7 +18,7 @@ const compareBody = { genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { bo
 const previewBody = { genre: 'siir', theme: 'Doğa', provider: 'anthropic' };
 
 function paidApp(env = parseEnv({ NODE_ENV: 'test' })) {
-  const compare = vi.fn(async () => ({}));
+  const compare = vi.fn(async () => ({ items: [] }));
   const preview = vi.fn(async () => ({}));
   const app = buildTestApp({
     env,

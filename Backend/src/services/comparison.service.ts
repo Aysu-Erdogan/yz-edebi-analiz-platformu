@@ -34,6 +34,9 @@ export type ComparisonItem =
       /** Ağırlıklı toplam, 0-100. */
       totalScore: number;
       scores: JudgedCriterion[];
+      /** Hakem çağrısının token sayıları (kullanım defteri için). */
+      inputTokens: number;
+      outputTokens: number;
       costUsd: number | null;
     }
   | { label: string | null; textId: number; status: 'failed'; error: string };
@@ -124,6 +127,8 @@ export function createComparisonService(deps: ComparisonDeps): ComparisonService
               status: 'succeeded',
               totalScore: result.totalScore,
               scores: result.scores,
+              inputTokens: result.inputTokens,
+              outputTokens: result.outputTokens,
               costUsd: result.costUsd,
             }
           : { ...base, status: 'failed', error: result.error };

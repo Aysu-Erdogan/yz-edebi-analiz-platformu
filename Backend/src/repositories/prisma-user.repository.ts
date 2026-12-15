@@ -21,6 +21,10 @@ export class PrismaUserRepository implements UserRepository {
     return this.db.user.findUnique({ where: { id }, select });
   }
 
+  findAll(): Promise<StoredUser[]> {
+    return this.db.user.findMany({ select, orderBy: { id: 'asc' } });
+  }
+
   async create(input: { email: string; passwordHash: string; role: Role }): Promise<StoredUser> {
     try {
       return await this.db.user.create({ data: input, select });

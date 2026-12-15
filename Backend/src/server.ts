@@ -11,6 +11,7 @@ import { PrismaProviderModelRepository } from './repositories/prisma-provider-mo
 import { PrismaRubricRepository } from './repositories/prisma-rubric.repository.js';
 import { PrismaTextLibraryRepository } from './repositories/prisma-text-library.repository.js';
 import { PrismaTextRepository } from './repositories/prisma-text.repository.js';
+import { PrismaUsageRepository } from './repositories/prisma-usage.repository.js';
 import { PrismaUserRepository } from './repositories/prisma-user.repository.js';
 import { createAuthService } from './services/auth.service.js';
 import { createComparisonService } from './services/comparison.service.js';
@@ -18,6 +19,7 @@ import { createEvaluationService } from './services/evaluation.service.js';
 import { createGenerationPreviewService } from './services/generation-preview.service.js';
 import { createPromptTemplateService } from './services/prompt-template.service.js';
 import { createRubricService, type RubricService } from './services/rubric.service.js';
+import { createUsageService } from './services/usage.service.js';
 
 const VERSION = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -77,12 +79,15 @@ async function main(): Promise<void> {
       'SESSION_SECRET tanımsız: oturum anahtarı her açılışta yeniden üretilir, yeniden başlatınca girişler düşer',
     );
   }
-  const auth = db
+  const users = db ? new PrismaUserRepository(db) : undefined;
+  const auth = users
     ? createAuthService({
-        users: new PrismaUserRepository(db),
+        users,
         secret: env.SESSION_SECRET ?? randomBytes(32).toString('hex'),
       })
     : undefined;
+  const usage =
+    db && users ? createUsageService({ users, usage: new PrismaUsageRepository(db) }) : undefined;
 
   const app = createApp({
     env,
@@ -95,6 +100,7 @@ async function main(): Promise<void> {
     previews: comparisonEndpoints?.previews,
     texts: db ? new PrismaTextLibraryRepository(db) : undefined,
     auth,
+    usage,
   });
 
   const server = app.listen(env.PORT, () => {

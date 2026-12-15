@@ -48,10 +48,20 @@ test.describe('F4B dilim 1: giriş ve yetki', () => {
 
     await expect(page).toHaveURL(/\/yonetim$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Yönetim' })).toBeVisible();
-    await expect(page.getByText(ADMIN_USER.email)).toBeVisible();
+    await expect(page.getByText(ADMIN_USER.email).first()).toBeVisible();
     await expect(
       page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: 'Yönetim' }),
     ).toBeVisible();
+    // Kullanım özeti (F4B dilim 2A): kullanıcı tablosu ve tür, model, gün dağılımları.
+    await expect(page.getByRole('table', { name: /Kullanıcı başına/ })).toBeVisible();
+    await expect(page.getByRole('table', { name: /Modele göre/ })).toContainText('deepseek');
+    expect(api.requests).toContain('GET /admin/usage');
+  });
+
+  test('kullanıcı hesabı kullanım özetini hiç istemez', async ({ page, api }) => {
+    await page.goto('/yonetim');
+    await expect(page.getByRole('heading', { level: 1, name: 'Yetki yok' })).toBeVisible();
+    expect(api.requests).not.toContain('GET /admin/usage');
   });
 
   test('yanlış parolada hata gösterilir ve giriş sayfasında kalınır', async ({ page, api }) => {

@@ -33,6 +33,8 @@ const result: ComparisonResult = {
       status: 'succeeded',
       totalScore: 80,
       scores: [{ key: 'imge', score: 4, normalized: 75, comment: 'iyi' }],
+      inputTokens: 1000,
+      outputTokens: 200,
       costUsd: 0.001,
     },
   ],

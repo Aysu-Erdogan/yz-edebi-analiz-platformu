@@ -12,6 +12,7 @@ import { threeItems } from './test/compare-fixture';
 import { detail, texts } from './test/library-fixture';
 // Tam rubrik (düzeyleriyle): Rubrik sayfası bunu okur, Analiz sayfası yalnızca kriter adlarını.
 import { rubrics } from './test/rubric-fixture';
+import { emptyUsage, usageSummary } from './test/usage-fixture';
 
 // Chart.js canvas'a çizer, jsdom'da çizemez: etiketli bir kutuyla değiştirilir (grafik özeti gerçek bileşendeki gibi).
 vi.mock('./features/analytics/ChartCanvas', () => ({
@@ -140,13 +141,40 @@ describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (
     await expectNoA11yViolations();
   });
 
-  it('Yönetim: yönetici kabuğu ve kullanıcıya "Yetki yok"', async () => {
-    stubApi('ok', { '/auth/me': () => envelope(ADMIN_USER) });
-    const admin = renderApp('/yonetim');
-    await screen.findByText(ADMIN_USER.email);
-    await expectNoA11yViolations();
-    admin.unmount();
+  it('Yönetim: kullanım özeti (dolu, boş ve hata durumları) ve kullanıcıya "Yetki yok"', async () => {
+    const asAdmin = (usage: () => Response) => ({
+      '/auth/me': () => envelope(ADMIN_USER),
+      '/admin/usage': usage,
+    });
 
+    stubApi(
+      'ok',
+      asAdmin(() => envelope(usageSummary)),
+    );
+    const full = renderApp('/yonetim');
+    await screen.findByRole('table', { name: /Kullanıcı başına/ });
+    await expectNoA11yViolations();
+    full.unmount();
+
+    stubApi(
+      'ok',
+      asAdmin(() => envelope(emptyUsage)),
+    );
+    const empty = renderApp('/yonetim');
+    await screen.findByText('Henüz ücretli çağrı yapılmadı');
+    await expectNoA11yViolations();
+    empty.unmount();
+
+    stubApi(
+      'ok',
+      asAdmin(() => envelope({ status: 'ok' })),
+    );
+    const broken = renderApp('/yonetim');
+    await screen.findByRole('alert');
+    await expectNoA11yViolations();
+    broken.unmount();
+
+    // Kullanıcı hesabı: özet hiç istenmez, yalnızca "Yetki yok" görünür.
     stubApi();
     renderApp('/yonetim');
     await screen.findByRole('heading', { level: 1, name: 'Yetki yok' });
