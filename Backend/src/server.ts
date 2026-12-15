@@ -5,6 +5,7 @@ import { createLogger } from './lib/logger.js';
 import { createDb, pingDb, type Db } from './lib/prisma.js';
 import { createProviderRegistry } from './providers/registry.js';
 import { PrismaCreditRepository } from './repositories/prisma-credit.repository.js';
+import { PrismaSettingsRepository } from './repositories/prisma-settings.repository.js';
 import { PrismaEvaluationRepository } from './repositories/prisma-evaluation.repository.js';
 import { PrismaExportRepository } from './repositories/prisma-export.repository.js';
 import { PrismaPromptTemplateRepository } from './repositories/prisma-prompt-template.repository.js';
@@ -17,6 +18,7 @@ import { PrismaUserRepository } from './repositories/prisma-user.repository.js';
 import { createAuthService } from './services/auth.service.js';
 import { createComparisonService } from './services/comparison.service.js';
 import { createCreditService } from './services/credit.service.js';
+import { createSettingsService } from './services/settings.service.js';
 import { createEvaluationService } from './services/evaluation.service.js';
 import { createGenerationPreviewService } from './services/generation-preview.service.js';
 import { createPromptTemplateService } from './services/prompt-template.service.js';
@@ -92,6 +94,9 @@ async function main(): Promise<void> {
     db && users
       ? createCreditService({ credit: new PrismaCreditRepository(db), users })
       : undefined;
+  const settings = db
+    ? createSettingsService({ settings: new PrismaSettingsRepository(db) })
+    : undefined;
   const usage =
     db && users
       ? createUsageService({ users, usage: new PrismaUsageRepository(db), credit })
@@ -110,6 +115,7 @@ async function main(): Promise<void> {
     auth,
     usage,
     credit,
+    settings,
   });
 
   const server = app.listen(env.PORT, () => {

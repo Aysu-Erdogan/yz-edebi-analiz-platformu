@@ -31,7 +31,7 @@ tags:
   - name: Kimlik
     description: Yönetici girişi
   - name: Yönetim
-    description: Yalnızca yöneticiye açık uçlar (kullanım özeti)
+    description: Yalnızca yöneticiye açık uçlar (kullanım özeti, kredi, site ayarları)
 
 paths:
   /health:
@@ -818,6 +818,110 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
 
+  /settings:
+    get:
+      tags: [Yönetim]
+      summary: Site ayarlarını oku (herkese açık)
+      description: |
+        Yöneticinin kaydettiği ana sayfa metinleri ve renkleri. GİRİŞ GEREKMEZ: arayüz açılışta, giriş yapılmadan
+        önce okur. Yanıtta yalnızca altı ayar anahtarı bulunabilir ve yalnızca varsayılandan farklı olanlar
+        gelir; hiç ayar yoksa `settings` boş nesnedir (arayüz bugünkü varsayılanları kullanır). `Cache-Control:
+        no-cache`: tarayıcı her seferinde doğrular.
+      x-status: implemented
+      operationId: getSiteSettings
+      responses:
+        '200':
+          description: Kaydedilmiş ayarlar
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [settings]
+                        properties:
+                          settings: { $ref: '#/components/schemas/SiteSettings' }
+  /admin/settings:
+    put:
+      tags: [Yönetim]
+      summary: Site ayarlarını kaydet
+      description: |
+        Gönderilen ayarları yazar. Bir ayarın değeri `null` ya da boş metinse o ayar silinir (varsayılana döner);
+        gönderilmeyene dokunulmaz. HEPSİ YA DA HİÇBİRİ: bir alan geçersizse (izinli olmayan anahtar, uzunluk,
+        satır sonu, `#rrggbb` olmayan renk ya da düğme rengi beyaz yazıyla, vurgu rengi koyu yazıyla 4,5:1'den
+        düşük kontrast) 400 `VALIDATION_ERROR` döner ve hiçbir şey yazılmaz. Metin düz metindir. YALNIZCA
+        YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Yanıt ayarların yeni hâlidir. Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: updateSiteSettings
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                ustYazi: { type: string, nullable: true, maxLength: 80 }
+                baslik: { type: string, nullable: true, maxLength: 80 }
+                vurguluKisim: { type: string, nullable: true, maxLength: 80 }
+                aciklama: { type: string, nullable: true, maxLength: 300 }
+                dugmeRengi: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$', description: 'Beyaz yazıyla en az 4,5:1 kontrast' }
+                vurguRengi: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$', description: 'Koyu yazıyla (#281a1c) en az 4,5:1 kontrast' }
+      responses:
+        '200':
+          description: Ayarların yeni hâli
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [settings]
+                        properties:
+                          settings: { $ref: '#/components/schemas/SiteSettings' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Yönetim]
+      summary: Site ayarlarını varsayılana döndür
+      description: |
+        Kaydedilmiş tüm ayarları siler; site bugünkü varsayılan metin ve renklerine döner. YALNIZCA YÖNETİCİ
+        (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: resetSiteSettings
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Boş ayar kümesi
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [settings]
+                        properties:
+                          settings: { $ref: '#/components/schemas/SiteSettings' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -837,6 +941,17 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
   schemas:
+    SiteSettings:
+      type: object
+      description: Yalnızca kaydedilmiş (varsayılandan farklı) ayarlar; hiç ayar yoksa boş nesne.
+      additionalProperties: false
+      properties:
+        ustYazi: { type: string, maxLength: 80 }
+        baslik: { type: string, maxLength: 80 }
+        vurguluKisim: { type: string, maxLength: 80 }
+        aciklama: { type: string, maxLength: 300 }
+        dugmeRengi: { type: string, pattern: '^#[0-9a-f]{6}$' }
+        vurguRengi: { type: string, pattern: '^#[0-9a-f]{6}$' }
     SuccessEnvelope:
       type: object
       required: [success, data]

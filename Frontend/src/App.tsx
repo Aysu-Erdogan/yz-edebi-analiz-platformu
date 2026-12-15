@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { RequireLogin } from './components/RequireLogin';
+import { SiteTheme } from './features/settings/SiteTheme';
 import { Home } from './pages/Home';
 
 // Ana sayfa dışındaki sayfalar ilk açılışta yüklenmez; Chart.js yalnızca Analiz ve Karşılaştır'ın
@@ -30,25 +31,28 @@ function NotFound() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route
-          path="karsilastir"
-          element={
-            <RequireLogin title="Karşılaştır">
-              <Compare />
-            </RequireLogin>
-          }
-        />
-        <Route path="giris" element={<Login />} />
-        <Route path="yonetim" element={<Admin />} />
-        <Route path="uretim" element={<Library />} />
-        <Route path="uretim/:id" element={<TextDetail />} />
-        <Route path="analiz" element={<Analysis />} />
-        <Route path="rubrik" element={<RubricPage />} />
-        <Route path="*" element={<NotFound />} />
-      </Route>
-    </Routes>
+    <>
+      <SiteTheme />
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route
+            path="karsilastir"
+            element={
+              <RequireLogin title="Karşılaştır">
+                <Compare />
+              </RequireLogin>
+            }
+          />
+          <Route path="giris" element={<Login />} />
+          <Route path="yonetim" element={<Admin />} />
+          <Route path="uretim" element={<Library />} />
+          <Route path="uretim/:id" element={<TextDetail />} />
+          <Route path="analiz" element={<Analysis />} />
+          <Route path="rubrik" element={<RubricPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </>
   );
 }

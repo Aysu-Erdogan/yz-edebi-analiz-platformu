@@ -142,6 +142,11 @@ erDiagram
         string reason
         datetime created_at
     }
+    SITE_SETTINGS {
+        string key PK "yalnızca 6 izinli anahtar"
+        string value "düz metin ya da #rrggbb"
+        datetime updated_at
+    }
 ```
 
 ## Önemli tasarım noktaları

@@ -319,3 +319,13 @@ model UsageEvent {
   @@index([userId, createdAt])
   @@map("usage_events")
 }
+
+/// Site ayarları (F4B dilim 3): ana sayfa metinleri ve iki renk. Yalnızca kaydedilmiş (varsayılandan farklı)
+/// ayarlar satır tutar; varsayılanlar arayüzdedir. İzinli anahtarlar uygulama katmanında sınırlıdır.
+model SiteSetting {
+  key       String   @id @db.VarChar(40)
+  value     String   @db.VarChar(400)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}

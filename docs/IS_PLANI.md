@@ -451,10 +451,10 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 - [ ] Testler: çift harcama olmaz, bakiye bitince reddedilir, hatada iade, bir kullanıcı başkasının kaydını göremez, araştırma verisi karışmaz. **Dilim 2A'da yapılan:** kullanıcı başkasının kaydını göremez (401/403), araştırma verisi karışmaz (MySQL testi: defter satırı eklenince dışa aktarma değişmez). **Kalan (dilim 2B):** çift harcama, bakiye bitince reddetme, hatada iade.
 
 **Dilim 3 — Site ayarları**
-- [ ] Ayar tablosu (anahtar-değer): yalnızca izin verilen anahtarlar (ana sayfa sloganı ve birkaç başlık metni, düğme ve vurgu renkleri). Serbest HTML ya da CSS yok; metin uzunluğu sınırlı ve düz metin olarak basılır, renk `#rrggbb` biçiminde olmalıdır.
-- [ ] Herkese açık okuma ucu; arayüz açılışta okur, renkleri CSS değişkenlerine yazar. Ayar yoksa şimdiki varsayılanlar çalışır, panelde "varsayılana dön" düğmesi vardır.
-- [ ] **Kontrast denetimi:** düğme rengi beyaz yazıyla en az 4,5:1 olmalı (WCAG); sunucu ve panel düşük kontrastı reddeder, axe testleri bozulmaz.
-- [ ] Testler: izin verilmeyen anahtar reddedilir, geçersiz ya da düşük kontrastlı renk reddedilir, varsayılana dönüş çalışır.
+- [x] Ayar tablosu (anahtar-değer): yalnızca izin verilen anahtarlar (ana sayfa sloganı ve birkaç başlık metni, düğme ve vurgu renkleri). Serbest HTML ya da CSS yok; metin uzunluğu sınırlı ve düz metin olarak basılır, renk `#rrggbb` biçiminde olmalıdır.
+- [x] Herkese açık okuma ucu; arayüz açılışta okur, renkleri CSS değişkenlerine yazar. Ayar yoksa şimdiki varsayılanlar çalışır, panelde "varsayılana dön" düğmesi vardır.
+- [x] **Kontrast denetimi:** düğme rengi beyaz yazıyla en az 4,5:1 olmalı (WCAG); sunucu ve panel düşük kontrastı reddeder, axe testleri bozulmaz.
+- [x] Testler: izin verilmeyen anahtar reddedilir, geçersiz ya da düşük kontrastlı renk reddedilir, varsayılana dönüş çalışır.
 
 **Dilim 4 — Toplu işler ve rubrik yükleme** (F4'ten taşındı)
 - [ ] İş uçları (plan, başlat, durum) yönetici girişiyle; çalışma yeri kararı açık: işçi sunucu içinde mi, komut satırında mı. Komut satırındaki "önce plan, sonra onay, bütçe zorunlu" akışı panele taşınır.

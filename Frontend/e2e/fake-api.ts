@@ -75,6 +75,10 @@ const defaults = (): Record<string, Reply> => ({
   'GET /admin/usage': { data: usageSummary },
   // usageSummary'deki "sessiz@example.com" hesabı (id 3) için kredi verme yanıtı.
   'POST /admin/users/3/credit': { data: { balanceUsd: 5 } },
+  // Site ayarları (F4B dilim 3): varsayılan = hiç ayar yok. Yazma ve sıfırlama yanıtı da boş ayar döner.
+  'GET /settings': { data: { settings: {} } },
+  'PUT /admin/settings': { data: { settings: {} } },
+  'DELETE /admin/settings': { data: { settings: {} } },
   'GET /health': {
     data: { status: 'ok', version: 'test', uptimeSeconds: 1, checks: { database: 'up' } },
   },

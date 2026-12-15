@@ -11,6 +11,7 @@ import { createPaidCallLimiter } from './middleware/rate-limit.js';
 import type { ExportRepository } from './repositories/export.repository.js';
 import { createAdminCreditRouter } from './routes/admin-credit.js';
 import { createAdminUsageRouter } from './routes/admin-usage.js';
+import { createSettingsRouter } from './routes/settings.js';
 import { createAnalyticsRouter } from './routes/analytics.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createComparisonsRouter } from './routes/comparisons.js';
@@ -22,6 +23,7 @@ import type { TextLibraryRepository } from './repositories/text-library.reposito
 import type { AuthService } from './services/auth.service.js';
 import type { ComparisonService } from './services/comparison.service.js';
 import type { CreditService } from './services/credit.service.js';
+import type { SettingsService } from './services/settings.service.js';
 import type { GenerationPreviewService } from './services/generation-preview.service.js';
 import type { RubricService } from './services/rubric.service.js';
 import type { UsageService } from './services/usage.service.js';
@@ -48,6 +50,8 @@ export interface AppDeps {
   usage?: UsageService;
   /** Kredi: ücretli çağrıdan önce rezerv ayırır, yöneticiye kredi verme ucunu açar. Ücretli uçlar için zorunludur. */
   credit?: CreditService;
+  /** Site ayarları: herkese açık okuma ve yöneticiye açık yazma uçlarını açar (kimlik servisi de gerekir). */
+  settings?: SettingsService;
 }
 
 /** Express uygulamasını kurar (dinlemez). Böylece testler gerçek porta ihtiyaç duymaz. */
@@ -64,6 +68,7 @@ export function createApp({
   auth,
   usage,
   credit,
+  settings,
 }: AppDeps): Express {
   // Ücretli uçlar girişsiz açılmaz: kimlik servisi yoksa uygulama hiç kurulmaz (hata durumunda kapalı kalır).
   if ((comparisons || previews) && !auth) {
@@ -113,6 +118,7 @@ export function createApp({
   if (auth) api.use(createAuthRouter(auth));
   if (auth && usage) api.use(createAdminUsageRouter(auth, usage));
   if (auth && credit) api.use(createAdminCreditRouter(auth, credit));
+  if (auth && settings) api.use(createSettingsRouter(auth, settings));
   if (rubrics) api.use(createRubricsRouter(rubrics));
   if (exports) api.use(createAnalyticsRouter(exports));
   // `credit` yukarıda zorunlu kılındı: bu iki uç tanımlıysa kredi de vardır.
