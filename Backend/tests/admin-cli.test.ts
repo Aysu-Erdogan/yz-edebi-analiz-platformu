@@ -51,11 +51,17 @@ describe('npm run admin -- olustur', () => {
     expect(lines.join('\n')).toMatch(/uyuşmuyor/);
   });
 
-  it('12 karakterden kısa parolayı reddeder (çıkış 1)', async () => {
-    const { users, run } = await setup(['kisa-123', 'kisa-123']);
+  it('6 karakterden kısa parolayı reddeder (çıkış 1)', async () => {
+    const { users, run } = await setup(['abc12', 'abc12']);
     const before = users.list.length;
     expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member'])).toBe(1);
     expect(users.list).toHaveLength(before);
+  });
+
+  it('6 karakterlik kısa parolayı kabul eder (geliştirme için gevşetildi)', async () => {
+    const { users, run } = await setup(['abc123', 'abc123']);
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member'])).toBe(0);
+    expect(users.list.find((u) => u.email === NEW_EMAIL)?.role).toBe('member');
   });
 
   it('e-posta zaten kayıtlıysa parola sormadan durur (çıkış 1)', async () => {

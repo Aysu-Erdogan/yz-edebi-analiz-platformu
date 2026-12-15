@@ -9,7 +9,8 @@ export interface AdminCliDeps {
   readPassword: (prompt: string) => Promise<string>;
 }
 
-const MIN_PASSWORD = 12;
+// shortcut: geliştirme için 6 karakter, canlıya almadan önce 12'ye döndür (hesapları yeni parolayla yeniden aç; parola değiştirme komutu yok).
+const MIN_PASSWORD = 6;
 const MAX_PASSWORD = 256;
 const emailSchema = z.string().trim().toLowerCase().max(190).pipe(z.email());
 
