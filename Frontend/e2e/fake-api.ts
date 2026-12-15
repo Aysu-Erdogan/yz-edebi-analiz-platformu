@@ -73,6 +73,8 @@ export function setSession(api: FakeApi, session: 'guest' | 'member' | 'admin' =
 const defaults = (): Record<string, Reply> => ({
   'GET /auth/me': { data: MEMBER_USER },
   'GET /admin/usage': { data: usageSummary },
+  // usageSummary'deki "sessiz@example.com" hesabı (id 3) için kredi verme yanıtı.
+  'POST /admin/users/3/credit': { data: { balanceUsd: 5 } },
   'GET /health': {
     data: { status: 'ok', version: 'test', uptimeSeconds: 1, checks: { database: 'up' } },
   },

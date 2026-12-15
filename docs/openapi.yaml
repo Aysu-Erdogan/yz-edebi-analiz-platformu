@@ -424,6 +424,9 @@ paths:
         tahmini en yüksek maliyet $0,25'i aşıyorsa ya da model fiyatı bilinmiyorsa çağrı yapılmaz. GİRİŞ GEREKİR
         (kullanıcı ya da yönetici, `cookieAuth`): girişsiz istek 401 alır ve hız bütçesini tüketmez; istemci başına
         10 dakikada 20 istek, `POST /comparisons` ile ortak bütçe, aşılırsa 429 `RATE_LIMITED` ve `Retry-After`.
+        KREDİ: çağrıdan önce kullanıcının bakiyesinden tahmini en yüksek maliyet kadar rezerv ayrılır; bakiye
+        yetmezse 402 `INSUFFICIENT_CREDIT` ve sağlayıcı çağrılmaz. Çağrı bitince gerçek maliyet düşülür, fark iade
+        edilir; çağrı hata verirse rezerv tamamen iade edilir.
       x-status: implemented
       operationId: previewGeneration
       security: [{ cookieAuth: [] }]
@@ -463,6 +466,8 @@ paths:
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
+        '402':
+          $ref: '#/components/responses/Error'
         '429':
           $ref: '#/components/responses/Error'
         '503':
@@ -477,6 +482,9 @@ paths:
         görmez. GERÇEK, ÜCRETLİ çağrı yapar; GİRİŞ GEREKİR (kullanıcı ya da yönetici, `cookieAuth`): girişsiz istek
         401 alır ve hız bütçesini tüketmez. İstemci başına 10 dakikada 20 istek, `POST /generations/preview` ile
         ortak bütçe; aşılırsa 429 `RATE_LIMITED` ve `Retry-After`.
+        KREDİ: çağrıdan önce kullanıcının bakiyesinden tüm metinlerin tahmini en yüksek hakem maliyeti kadar rezerv
+        ayrılır; bakiye yetmezse 402 `INSUFFICIENT_CREDIT` ve hakem çağrılmaz. Sonunda başarılı metinlerin gerçek
+        maliyeti düşülür, fark iade edilir; hiçbir metin puanlanamazsa rezerv tamamen iade edilir.
         Biri puanlanamazsa o öğe `failed` döner, diğerlerinin sonucu korunur.
         Hakem, sağlayıcı anahtarı ya da etkin rubrik yoksa hiçbir kayıt açılmadan 503 / 404 döner.
       x-status: implemented
@@ -567,6 +575,8 @@ paths:
         '400':
           $ref: '#/components/responses/Error'
         '401':
+          $ref: '#/components/responses/Error'
+        '402':
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
@@ -746,6 +756,7 @@ paths:
                                 calls: { type: integer }
                                 costUsd: { type: number }
                                 lastAt: { type: [string, 'null'], format: date-time }
+                                balanceUsd: { type: number, description: Kalan kredi (tahmini dolar); kredi satırı yoksa 0 }
                           byGenre: { $ref: '#/components/schemas/UsageGroups' }
                           byModel: { $ref: '#/components/schemas/UsageGroups' }
                           byDay:
@@ -755,6 +766,56 @@ paths:
         '401':
           $ref: '#/components/responses/Error'
         '403':
+          $ref: '#/components/responses/Error'
+  /admin/users/{id}/credit:
+    post:
+      tags: [Yönetim]
+      summary: Kullanıcıya kredi ver ya da geri al
+      description: |
+        Kredi defterine bir satır ekler: pozitif tutar kredi verir, negatif tutar geri alır (kredi birimi tahmini
+        dolardır). Tek seferde en çok 1000 dolar; tutar sıfır olamaz. Geri alınacak tutar bakiyeden büyükse 409
+        `CONFLICT`. YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Hesap yoksa 404. Yanıt yeni
+        bakiyeyi verir. Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: adjustUserCredit
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [amountUsd, reason]
+              properties:
+                amountUsd: { type: number, minimum: -1000, maximum: 1000, description: 'Sıfırdan farklı; pozitif verir, negatif geri alır' }
+                reason: { type: string, minLength: 1, maxLength: 190 }
+      responses:
+        '200':
+          description: Yeni bakiye
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [balanceUsd]
+                        properties:
+                          balanceUsd: { type: number }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
           $ref: '#/components/responses/Error'
 
 components:
@@ -818,6 +879,7 @@ components:
                 - BAD_JSON
                 - PAYLOAD_TOO_LARGE
                 - UNAUTHORIZED
+                - INSUFFICIENT_CREDIT
                 - FORBIDDEN
                 - NOT_FOUND
                 - CONFLICT

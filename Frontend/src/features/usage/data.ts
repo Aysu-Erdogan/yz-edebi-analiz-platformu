@@ -15,6 +15,8 @@ export interface UsageUserRow {
   costUsd: number;
   /** Son çağrının zamanı (ISO); hiç çağrısı yoksa boş. */
   lastAt: string | null;
+  /** Kalan kredi (dolar); hiç kredi satırı yoksa 0. */
+  balanceUsd: number;
 }
 
 export interface UsageSummary {
@@ -34,6 +36,7 @@ export const isUsageSummary = (value: unknown): value is UsageSummary => {
     typeof v.totals?.calls === 'number' &&
     typeof v.totals.costUsd === 'number' &&
     Array.isArray(v.users) &&
+    v.users.every((u) => typeof u?.balanceUsd === 'number') &&
     Array.isArray(v.byGenre) &&
     Array.isArray(v.byModel) &&
     Array.isArray(v.byDay)

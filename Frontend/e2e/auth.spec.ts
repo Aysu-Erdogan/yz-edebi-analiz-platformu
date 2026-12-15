@@ -1,5 +1,6 @@
 import { ADMIN_USER, MEMBER_USER, PASSWORD } from '../src/test/accounts';
 import { expect, setSession, test, UNAUTHORIZED } from './fake-api';
+import { compareThreeTexts } from './flows';
 
 const FORM = 'Metin A içeriği';
 
@@ -90,6 +91,44 @@ test.describe('F4B dilim 1: giriş ve yetki', () => {
     api.set('GET /auth/me', UNAUTHORIZED);
     await page.goto('/yonetim');
     await expect(page).toHaveURL(/\/giris$/);
+  });
+
+  test('yönetici hesaba kredi verir: istek gider, yeni bakiye bildirilir, özet yeniden okunur', async ({
+    page,
+    api,
+  }) => {
+    setSession(api, 'admin');
+    await page.goto('/yonetim');
+    // Seçenek değeri kullanıcı numarasıdır: 3 = sessiz@example.com (usageSummary).
+    await page.getByLabel('Kredi verilecek hesap').selectOption('3');
+    await page.getByLabel('Tutar (dolar)').fill('5');
+    await page.getByLabel('Neden').fill('Deneme kredisi');
+    const sent = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/admin/users/3/credit'),
+    );
+    await page.getByRole('button', { name: 'Kredi ver' }).click();
+
+    expect((await sent).postDataJSON()).toEqual({ amountUsd: 5, reason: 'Deneme kredisi' });
+    await expect(page.getByText('Kredi verildi. Yeni bakiye: $5,0000')).toBeVisible();
+    await expect(page.getByLabel('Tutar (dolar)')).toHaveValue('');
+    expect(api.requests.filter((r) => r === 'GET /admin/usage')).toHaveLength(2);
+  });
+
+  test('kredi bitince Karşılaştır 402 mesajını gösterir ve metinler korunur', async ({
+    page,
+    api,
+  }) => {
+    api.set('POST /comparisons', {
+      error: {
+        code: 'INSUFFICIENT_CREDIT',
+        message: 'Krediniz yetersiz: kalan $0.0000, bu çağrı için en az $0.0123 gerekir.',
+      },
+      status: 402,
+    });
+    await compareThreeTexts(page);
+
+    await expect(page.getByRole('alert')).toContainText('Krediniz yetersiz');
+    await expect(page.getByLabel('Metin A içeriği')).toHaveValue('Birinci metin.');
   });
 
   test('telefonda menüden giriş yapılabilir', async ({ page, api }) => {

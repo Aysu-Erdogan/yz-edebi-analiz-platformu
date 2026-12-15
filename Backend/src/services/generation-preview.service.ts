@@ -7,6 +7,7 @@ import { ProviderError, estimateTokens } from '../providers/provider.js';
 import type { ProviderRegistry } from '../providers/registry.js';
 import { withResilience, type ResilienceOptions } from '../providers/resilient-provider.js';
 import type { ProviderModelRepository } from '../repositories/provider-model.repository.js';
+import type { CreditGate } from './credit.service.js';
 import type { PromptTemplateService } from './prompt-template.service.js';
 
 /** Model ayarında yoksa kullanılan değerler (generation.service ve batch-cli ile aynı). */
@@ -37,7 +38,11 @@ export interface PreviewResult {
 }
 
 export interface GenerationPreviewService {
-  preview(raw: unknown): Promise<PreviewResult>;
+  /**
+   * `gate` verilirse (kredi): doğrulamalardan ve maliyet sınırından sonra, sağlayıcıyı çağırmadan hemen önce
+   * en kötü durum maliyetiyle çağrılır; kredi yetmezse 402 fırlatır ve sağlayıcı çağrılmaz.
+   */
+  preview(raw: unknown, gate?: CreditGate): Promise<PreviewResult>;
 }
 
 export interface GenerationPreviewDeps {
@@ -58,7 +63,7 @@ export function createGenerationPreviewService(
   deps: GenerationPreviewDeps,
 ): GenerationPreviewService {
   return {
-    async preview(raw) {
+    async preview(raw, gate) {
       const request = requestSchema.parse(raw);
       const vars = generationVars(request.genre, request.theme);
 
@@ -92,26 +97,18 @@ export function createGenerationPreviewService(
         );
       }
 
+      // Kredi: bütün doğrulamalar geçti, para harcanmadan hemen önce rezerv ayrılır (yetmezse 402, çağrı yok).
+      const hold = await gate?.(worstCase);
+
       const resilient = withResilience(provider, {
         ...deps.resilience,
         timeoutMs: model.params.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       });
+      let answer: Awaited<ReturnType<typeof resilient.generateText>>;
       try {
-        const answer = await resilient.generateText({ model: model.modelId, prompt, maxTokens });
-        return {
-          provider: request.provider,
-          model: model.displayName,
-          text: answer.text,
-          inputTokens: answer.inputTokens,
-          outputTokens: answer.outputTokens,
-          costUsd:
-            estimateCostUsd(
-              answer.inputTokens,
-              answer.outputTokens,
-              model.params.priceUsdPerMillion,
-            ) ?? null,
-        };
+        answer = await resilient.generateText({ model: model.modelId, prompt, maxTokens });
       } catch (error) {
+        await hold?.release();
         // Sağlayıcının ham hata metni herkese açık uca sızmasın; ayrıntı sağlayıcı kaydında kalır. Metin uydurulmaz (ADR 0004).
         if (error instanceof ProviderError) {
           throw AppError.unavailable(
@@ -120,6 +117,18 @@ export function createGenerationPreviewService(
         }
         throw error;
       }
+      const costUsd =
+        estimateCostUsd(answer.inputTokens, answer.outputTokens, model.params.priceUsdPerMillion) ??
+        null;
+      await hold?.settle(costUsd);
+      return {
+        provider: request.provider,
+        model: model.displayName,
+        text: answer.text,
+        inputTokens: answer.inputTokens,
+        outputTokens: answer.outputTokens,
+        costUsd,
+      };
     },
   };
 }

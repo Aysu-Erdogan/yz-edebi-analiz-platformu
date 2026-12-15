@@ -3,15 +3,18 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppError } from '../src/lib/errors.js';
 import type { ComparisonResult, ComparisonService } from '../src/services/comparison.service.js';
 import type { AuthService } from '../src/services/auth.service.js';
+import type { CreditService } from '../src/services/credit.service.js';
 import { authFixture } from './auth-helpers.js';
 import { buildTestApp } from './helpers.js';
 
 let auth: AuthService;
+let credit: CreditService;
 let cookie: string;
 let adminCookie: string;
 beforeAll(async () => {
   const fx = await authFixture();
   auth = fx.auth;
+  credit = fx.credit;
   cookie = fx.memberCookie;
   adminCookie = fx.adminCookie;
 });
@@ -43,7 +46,7 @@ const result: ComparisonResult = {
 
 function app(compare: ComparisonService['compare'] = async () => result) {
   const service = { compare: vi.fn(compare) };
-  return { service, app: buildTestApp({ auth, comparisons: service }) };
+  return { service, app: buildTestApp({ auth, credit, comparisons: service }) };
 }
 
 describe('POST /comparisons', () => {
@@ -53,7 +56,7 @@ describe('POST /comparisons', () => {
     const res = await request(a).post('/api/v1/comparisons').set('Cookie', cookie).send(body);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, data: result });
-    expect(service.compare).toHaveBeenCalledWith(body);
+    expect(service.compare).toHaveBeenCalledWith(body, expect.any(Function)); // ikinci argüman: kredi kapısı
   });
 
   it('doğrulama hatasında 400 VALIDATION_ERROR döner', async () => {
@@ -66,7 +69,7 @@ describe('POST /comparisons', () => {
       providers: { get: vi.fn() },
       judgeModel: 'x',
     });
-    const res = await request(buildTestApp({ auth, comparisons: service }))
+    const res = await request(buildTestApp({ auth, credit, comparisons: service }))
       .post('/api/v1/comparisons')
       .set('Cookie', cookie)
       .send({ genre: 'siir', theme: 'Doğa', items: [{ body: 'tek' }] });
@@ -147,5 +150,9 @@ describe('POST /comparisons: giriş zorunlu', () => {
 
   it('kimlik servisi olmadan ücretli uç açılmaz: uygulama kurulamaz (kapalı hata)', () => {
     expect(() => buildTestApp({ comparisons: { compare: vi.fn() } })).toThrow(/kimlik/i);
+  });
+
+  it('kredi servisi olmadan ücretli uç açılmaz: sınırsız harcama olmasın, uygulama kurulamaz', () => {
+    expect(() => buildTestApp({ auth, comparisons: { compare: vi.fn() } })).toThrow(/kredi/i);
   });
 });

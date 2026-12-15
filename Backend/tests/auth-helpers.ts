@@ -1,6 +1,8 @@
 import { hashPassword } from '../src/lib/password.js';
 import type { StoredUser, UserRepository } from '../src/repositories/user.repository.js';
 import { createAuthService } from '../src/services/auth.service.js';
+import { createCreditService } from '../src/services/credit.service.js';
+import { creditedRepo } from './credit-helpers.js';
 
 /** Testlerde kullanılan uydurma hesap bilgileri (gerçek bir hesap değildir). */
 export const ADMIN = { email: 'yonetici@example.com', password: 'bu-bir-test-parolasi-42' };
@@ -30,11 +32,23 @@ export async function fakeUsers(): Promise<UserRepository & { list: StoredUser[]
   };
 }
 
-/** Girişli istek denemeleri için: kullanıcılar, kimlik servisi ve her iki rolün `Cookie` başlığı değeri. */
+/**
+ * Girişli istek denemeleri için: kullanıcılar, kimlik servisi, her iki rolün `Cookie` başlığı değeri ve kredi
+ * (iki hesaba da bol bakiye verilmiş: ücretli uç testleri 402'ye takılmasın; kredi testleri kendi defterini kurar).
+ */
 export async function authFixture() {
   const users = await fakeUsers();
   const auth = createAuthService({ users, secret: SECRET });
+  const creditRepo = creditedRepo({ 1: 1000, 2: 1000 });
+  const credit = createCreditService({ credit: creditRepo, users });
   const cookieOf = async (who: { email: string; password: string }) =>
     `session=${(await auth.login(who)).token}`;
-  return { users, auth, memberCookie: await cookieOf(MEMBER), adminCookie: await cookieOf(ADMIN) };
+  return {
+    users,
+    auth,
+    credit,
+    creditRepo,
+    memberCookie: await cookieOf(MEMBER),
+    adminCookie: await cookieOf(ADMIN),
+  };
 }

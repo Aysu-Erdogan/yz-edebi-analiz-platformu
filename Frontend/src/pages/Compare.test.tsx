@@ -419,6 +419,29 @@ describe('Karşılaştır sayfası', () => {
     expect(screen.getByRole('button', { name: 'Karşılaştır' })).toBeEnabled();
   });
 
+  it('kredi yetmezse (402) sunucunun mesajı gösterilir, metinler korunur ve yeniden denenmez', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        errorEnvelope(
+          402,
+          'INSUFFICIENT_CREDIT',
+          'Krediniz yetersiz: kalan $0.0000, bu çağrı için en az $0.0123 gerekir. Yöneticiden kredi isteyin.',
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await fill('A', 'Korunacak metin');
+    await fill('B', 'iki');
+    await userEvent.click(screen.getByRole('button', { name: 'Karşılaştır' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Krediniz yetersiz');
+    expect(alert).toHaveTextContent('Yöneticiden kredi isteyin');
+    expect(screen.getByLabelText('Metin A içeriği')).toHaveValue('Korunacak metin');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
   it('ağ hatasında yeniden denemez (ücretli çağrı): tek istek atılır', async () => {
     const fetchMock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', fetchMock);
@@ -555,6 +578,24 @@ describe('Karşılaştır sayfası: yazdır', () => {
     expect(textOf('B')).toHaveValue('');
     expect(within(card('A')).queryByRole('alert')).not.toBeInTheDocument();
     expect(within(card('C')).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('kredi yetmezse (402) yazdırma kartında sunucunun mesajı görünür ve alan boş kalır', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        errorEnvelope(
+          402,
+          'INSUFFICIENT_CREDIT',
+          'Krediniz yetersiz: kalan $0.0000, bu çağrı için en az $0.2500 gerekir. Yöneticiden kredi isteyin.',
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Üç modele de yazdır' }));
+
+    expect(await within(card('A')).findByRole('alert')).toHaveTextContent('Krediniz yetersiz');
+    expect(textOf('A')).toHaveValue('');
   });
 
   it('yazdırma sürerken Karşılaştır gitmez; "Yazdırmayı bırak" isteği keser ve alan eski metnini korur', async () => {
