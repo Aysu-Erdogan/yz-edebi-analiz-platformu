@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router-dom';
 import { Marker } from '../components/Marker';
 import { PageHeader } from '../components/PageHeader';
+import { SiteSettingsForm } from '../features/settings/SiteSettingsForm';
 import { UsagePanel } from '../features/usage/UsagePanel';
 import { useAuth } from '../lib/auth';
 
@@ -34,9 +35,8 @@ export function Admin() {
         Giriş yapan yönetici: <strong>{user.email}</strong>
       </PageHeader>
       <UsagePanel />
-      <p className="text-muted text-sm">
-        Site ayarları ve rubrik yükleme sonraki adımlarda burada olacak.
-      </p>
+      <SiteSettingsForm />
+      <p className="text-muted text-sm">Rubrik yükleme sonraki adımda burada olacak.</p>
     </div>
   );
 }

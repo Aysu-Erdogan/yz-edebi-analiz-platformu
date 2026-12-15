@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Marker } from '../components/Marker';
+import { DEFAULT_TEXTS } from '../features/settings/data';
+import { useSiteSettings } from '../features/settings/useSiteSettings';
 import { canAnimate } from '../lib/motion';
 
 const LITERARY = [
@@ -232,20 +234,19 @@ function Faq() {
 }
 
 export function Home() {
+  // Yönetici ayarladıysa onun metni, yoksa (ya da okunamazsa) bugünkü varsayılan. React düz metin basar.
+  const text = { ...DEFAULT_TEXTS, ...useSiteSettings() };
   return (
     <>
       <section className="px-4 pt-20 pb-20 text-center sm:pt-24" aria-labelledby="ana-baslik">
-        <p className="eyebrow">Nazire · Yapay zekâ destekli edebi analiz</p>
+        <p className="eyebrow">{text.ustYazi}</p>
         <h1
           id="ana-baslik"
           className="mx-auto mt-5 max-w-5xl text-5xl leading-[1.12] sm:text-7xl lg:text-[88px]"
         >
-          Üç kalem, <Marker>tek hakem.</Marker>
+          {text.baslik} <Marker>{text.vurguluKisim}</Marker>
         </h1>
-        <p className="text-muted mx-auto mt-7 max-w-2xl text-lg sm:text-xl">
-          Claude, Gemini ve GPT aynı komutla Türkçe şiir, öykü ve deneme yazıyor. Tek bir yapay zekâ
-          hakemi, yazarı görmeden, hepsini aynı rubrikle okuyup puanlıyor.
-        </p>
+        <p className="text-muted mx-auto mt-7 max-w-2xl text-lg sm:text-xl">{text.aciklama}</p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link to="/karsilastir" className="btn btn-primary min-h-13 px-7 text-lg">
             Karşılaştırmaya başla <span aria-hidden="true">→</span>

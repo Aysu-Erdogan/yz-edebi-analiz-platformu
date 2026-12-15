@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -182,6 +182,39 @@ describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (
     stubApi();
     renderApp('/yonetim');
     await screen.findByRole('heading', { level: 1, name: 'Yetki yok' });
+    await expectNoA11yViolations();
+  });
+
+  it('Yönetim: site ayarları formu (varsayılan, kontrast uyarısı ve okuma hatası)', async () => {
+    const asAdmin = {
+      '/auth/me': () => envelope(ADMIN_USER),
+      '/admin/usage': () => envelope(emptyUsage),
+    };
+
+    stubApi('ok', { ...asAdmin, '/settings': () => envelope({ settings: {} }) });
+    const ok = renderApp('/yonetim');
+    const form = await screen.findByRole('form', { name: 'Site ayarları' });
+    await expectNoA11yViolations();
+    // Okunmayan renk: kayıt reddedilir, uyarı erişilebilir olmalı.
+    fireEvent.change(within(form).getByLabelText('Düğme rengi'), { target: { value: '#ffcc00' } });
+    await userEvent.click(within(form).getByRole('button', { name: 'Kaydet' }));
+    await screen.findByRole('alert');
+    await expectNoA11yViolations();
+    ok.unmount();
+
+    stubApi('ok', {
+      ...asAdmin,
+      '/settings': () =>
+        new Response(
+          JSON.stringify({ success: false, error: { code: 'INTERNAL', message: 'Hata' } }),
+          {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+    });
+    renderApp('/yonetim');
+    await screen.findByText(/Site ayarları alınamadı/, undefined, { timeout: 5000 });
     await expectNoA11yViolations();
   });
 
