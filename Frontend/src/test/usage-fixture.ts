@@ -11,6 +11,7 @@ export const usageSummary: UsageSummary = {
       calls: 4,
       costUsd: 0.0123,
       lastAt: '2026-12-15T09:30:00.000Z',
+      balanceUsd: 0.9877,
     },
     {
       userId: 1,
@@ -19,6 +20,7 @@ export const usageSummary: UsageSummary = {
       calls: 1,
       costUsd: 0,
       lastAt: '2026-12-14T08:00:00.000Z',
+      balanceUsd: 0,
     },
     {
       userId: 3,
@@ -27,6 +29,7 @@ export const usageSummary: UsageSummary = {
       calls: 0,
       costUsd: 0,
       lastAt: null,
+      balanceUsd: 5,
     },
   ],
   byGenre: [

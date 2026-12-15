@@ -15,6 +15,7 @@ erDiagram
     RUBRIC_CRITERIA ||--|{ RUBRIC_LEVELS : "düzeyleri"
     EVALUATIONS ||--|{ EVALUATION_SCORES : "kriter puanları"
     USERS ||--o{ USAGE_EVENTS : "ücretli çağrı yapar"
+    USERS ||--o{ CREDIT_ENTRIES : "kredisi değişir"
 
     PROVIDER_MODELS {
         int id PK
@@ -131,6 +132,14 @@ erDiagram
         int input_tokens
         int output_tokens
         float cost_usd
+        datetime created_at
+    }
+    CREDIT_ENTRIES {
+        int id PK
+        int user_id FK
+        enum kind "grant, revoke, reserve, release"
+        int amount_micro "mikro dolar; bakiye = satırların toplamı"
+        string reason
         datetime created_at
     }
 ```

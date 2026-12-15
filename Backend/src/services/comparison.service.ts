@@ -1,15 +1,25 @@
 import { z } from 'zod';
+import { estimateCostUsd } from '../domain/model-params.js';
 import { GENRES, type Genre } from '../domain/rubric.js';
 import { AppError } from '../lib/errors.js';
+import { estimateTokens } from '../providers/provider.js';
 import type { ProviderRegistry } from '../providers/registry.js';
 import type {
   ProviderModelRecord,
   ProviderModelRepository,
 } from '../repositories/provider-model.repository.js';
 import type { TextRepository } from '../repositories/text.repository.js';
-import type { EvaluationService } from './evaluation.service.js';
-import type { JudgedCriterion } from './judge.service.js';
+import type { CreditGate } from './credit.service.js';
+import type { EvaluationResult, EvaluationService } from './evaluation.service.js';
+import { DEFAULT_MAX_TOKENS, type JudgedCriterion } from './judge.service.js';
 import type { RubricService } from './rubric.service.js';
+
+/**
+ * Hakem komutunun (şablon + rubrik) metne eklediği tahmini giriş tokenı: kredi rezervi için bilerek yüksek.
+ * shortcut: sabit bir pay, gerçek komut uzunluğu ölçülmüyor; rubrik çok uzayıp gerçek maliyet rezervi aşarsa
+ * fazlası çağrıdan sonra ayrıca düşülür. Rezervi komutu kurup sayarak hesaplamaya geç.
+ */
+export const JUDGE_PROMPT_OVERHEAD_TOKENS = 2000;
 
 // 20000 karakter: OpenAPI'deki metin sınırı. 2-3 metin: Karşılaştır sayfasının sözleşmesi.
 const requestSchema = z.strictObject({
@@ -59,7 +69,11 @@ export interface ComparisonResult {
 }
 
 export interface ComparisonService {
-  compare(raw: unknown): Promise<ComparisonResult>;
+  /**
+   * `gate` verilirse (kredi): hakem, anahtar ve rubrik doğrulandıktan sonra, metin kaydetmeden ve hakemi
+   * çağırmadan önce üç metnin en kötü durum maliyetiyle çağrılır; kredi yetmezse 402 fırlatır, hiçbir şey yapılmaz.
+   */
+  compare(raw: unknown, gate?: CreditGate): Promise<ComparisonResult>;
 }
 
 export interface ComparisonDeps {
@@ -91,7 +105,7 @@ async function resolveJudge(deps: ComparisonDeps): Promise<ProviderModelRecord> 
  */
 export function createComparisonService(deps: ComparisonDeps): ComparisonService {
   return {
-    async compare(raw) {
+    async compare(raw, gate) {
       const request = requestSchema.parse(raw);
 
       const judge = await resolveJudge(deps);
@@ -100,21 +114,47 @@ export function createComparisonService(deps: ComparisonDeps): ComparisonService
       // yönetici rubriği değiştirirse ekrandaki kriter adları kayar. Rubrik yönetimi F4'te (giriş) açılır.
       const rubric = await deps.rubrics.getActiveRubric(request.genre);
 
-      const textIds = await deps.texts.createManual(
-        request.items.map((item) => ({
-          genre: request.genre,
-          theme: request.theme,
-          body: item.body,
-          label: item.label || null,
-        })),
-      );
+      // Kredi: her metin için en kötü durum (tahmini giriş + hakemin en çok çıktı tokenı). Fiyat bilinmiyorsa
+      // tutar hesaplanamaz ve kredi garanti edilemez; "yazdır" ile aynı kural.
+      const worstCases = gate
+        ? request.items.map((item) =>
+            estimateCostUsd(
+              estimateTokens(item.body) + JUDGE_PROMPT_OVERHEAD_TOKENS,
+              judge.params.maxTokens ?? DEFAULT_MAX_TOKENS,
+              judge.params.priceUsdPerMillion,
+            ),
+          )
+        : [];
+      if (worstCases.includes(undefined)) {
+        throw AppError.validation(
+          `Fiyat bilgisi olmayan hakemde kredi hesaplanamaz: ${judge.modelId}`,
+        );
+      }
+      const hold = await gate?.(worstCases.reduce<number>((total, usd) => total + usd!, 0));
 
-      // Biri başarısız olsa da diğerlerinin sonucu kaybolmasın: hepsi bitince bakılır.
-      const settled = await Promise.allSettled(
-        textIds.map((textId) => deps.evaluation.evaluate({ textId, judgeModelId: judge.id })),
-      );
-      const crashed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
-      if (crashed) throw crashed.reason;
+      let ran: { textIds: number[]; settled: PromiseSettledResult<EvaluationResult>[] };
+      try {
+        const textIds = await deps.texts.createManual(
+          request.items.map((item) => ({
+            genre: request.genre,
+            theme: request.theme,
+            body: item.body,
+            label: item.label || null,
+          })),
+        );
+
+        // Biri başarısız olsa da diğerlerinin sonucu kaybolmasın: hepsi bitince bakılır.
+        const settled = await Promise.allSettled(
+          textIds.map((textId) => deps.evaluation.evaluate({ textId, judgeModelId: judge.id })),
+        );
+        const crashed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
+        if (crashed) throw crashed.reason;
+        ran = { textIds, settled };
+      } catch (error) {
+        await hold?.release();
+        throw error;
+      }
+      const { textIds, settled } = ran;
 
       const items = settled.map((s, i): ComparisonItem => {
         const result = (
@@ -137,6 +177,15 @@ export function createComparisonService(deps: ComparisonDeps): ComparisonService
       const costs = items.flatMap((i) =>
         i.status === 'succeeded' && i.costUsd !== null ? [i.costUsd] : [],
       );
+      const totalCostUsd = costs.length ? costs.reduce((a, b) => a + b, 0) : null;
+
+      // Kredi: hiçbir metin puanlanamadıysa rezerv tamamen iade edilir; aksi hâlde gerçek maliyet düşülür.
+      // Başarısız metinlerin maliyeti ölçülemediği için ayrıca düşülmez (ADR 0014).
+      if (hold) {
+        if (items.some((i) => i.status === 'succeeded')) await hold.settle(totalCostUsd);
+        else await hold.release();
+      }
+
       return {
         genre: request.genre,
         theme: request.theme,
@@ -148,7 +197,7 @@ export function createComparisonService(deps: ComparisonDeps): ComparisonService
           criteria: rubric.criteria.map(({ key, label, weight }) => ({ key, label, weight })),
         },
         items,
-        totalCostUsd: costs.length ? costs.reduce((a, b) => a + b, 0) : null,
+        totalCostUsd,
       };
     },
   };

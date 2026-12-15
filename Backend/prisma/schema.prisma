@@ -60,6 +60,15 @@ enum UsageKind {
   preview
 }
 
+/// Kredi defteri satır türü: grant = yönetici verdi, revoke = yönetici geri aldı, reserve = çağrı öncesi rezerv
+/// (ya da tahmin aşımı), release = rezervin kullanılmayan kısmının ya da başarısız çağrının iadesi.
+enum CreditKind {
+  grant
+  revoke
+  reserve
+  release
+}
+
 // ---------------------------------------------------------------- Modeller
 
 /// Yapılandırılmış YZ modelleri. Model emekli olunca kod değil kayıt güncellenir.
@@ -268,9 +277,27 @@ model User {
   role         Role     @default(member)
   createdAt    DateTime @default(now()) @map("created_at")
 
-  usageEvents UsageEvent[]
+  usageEvents   UsageEvent[]
+  creditEntries CreditEntry[]
 
   @@map("users")
+}
+
+/// Kredi defteri (F4B dilim 2B): bakiye bu satırların toplamıdır, ayrı bir bakiye sütunu yoktur.
+/// Tutar işaretli ve mikro dolardır (1 dolar = 1 000 000): küsurat kayması olmasın diye tam sayı.
+/// Tek satır en çok 1000 dolar olduğundan (yönetici ucu doğrular) Int taşmaz.
+model CreditEntry {
+  id          Int        @id @default(autoincrement())
+  userId      Int        @map("user_id")
+  kind        CreditKind
+  amountMicro Int        @map("amount_micro")
+  reason      String     @db.VarChar(190)
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("credit_entries")
 }
 
 /// Ücretli çağrı defteri (F4B dilim 2): Karşılaştır ve Yazdır'da kim, ne zaman, hangi model, ne kadar harcadı.

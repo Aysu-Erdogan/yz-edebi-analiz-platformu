@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ScrollRegion } from '../../components/ScrollRegion';
 import { ApiError, apiRequest } from '../../lib/api';
+import { CreditForm } from './CreditForm';
 import {
   isUsageSummary,
   lastCall,
@@ -56,7 +57,7 @@ function GroupTable({
   );
 }
 
-/** Yönetici paneli: ücretli çağrı defterinin özeti (kim, ne kadar çağrı yaptı, tahmini ne harcadı). */
+/** Yönetici paneli: ücretli çağrı defterinin özeti (kim, ne kadar çağrı yaptı, tahmini ne harcadı, kalan kredi) ve kredi verme. */
 export function UsagePanel() {
   const usage = useQuery({
     queryKey: ['admin-usage'],
@@ -124,6 +125,9 @@ export function UsagePanel() {
                     <th scope="col" className="num">
                       Tahmini harcama
                     </th>
+                    <th scope="col" className="num">
+                      Kalan kredi
+                    </th>
                     <th scope="col">Son çağrı</th>
                   </tr>
                 </thead>
@@ -134,6 +138,7 @@ export function UsagePanel() {
                       <td>{roleLabel(u.role)}</td>
                       <td className="num">{u.calls}</td>
                       <td className="num">{usd(u.costUsd)}</td>
+                      <td className="num">{usd(u.balanceUsd)}</td>
                       <td>{lastCall(u.lastAt)}</td>
                     </tr>
                   ))}
@@ -141,6 +146,8 @@ export function UsagePanel() {
               </table>
             </ScrollRegion>
           )}
+
+          {data.users.length > 0 && <CreditForm users={data.users} />}
 
           {data.totals.calls > 0 && (
             <div className="grid gap-6 lg:grid-cols-3">

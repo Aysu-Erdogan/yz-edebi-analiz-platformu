@@ -71,10 +71,10 @@ function setup(
   } = {},
 ) {
   const repo = fakeUsageRepo();
-  const usage = createUsageService({ users: fx.users, usage: repo });
+  const usage = createUsageService({ users: fx.users, usage: repo, credit: fx.credit });
   const comparisons = { compare: vi.fn(over.compare ?? (async () => compareResult)) };
   const previews = { preview: vi.fn(over.preview ?? (async () => previewResult)) };
-  const app = buildTestApp({ auth: fx.auth, comparisons, previews, usage });
+  const app = buildTestApp({ auth: fx.auth, credit: fx.credit, comparisons, previews, usage });
   return { app, repo };
 }
 

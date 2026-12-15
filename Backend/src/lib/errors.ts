@@ -4,6 +4,7 @@ export type ErrorCode =
   | 'BAD_JSON'
   | 'PAYLOAD_TOO_LARGE'
   | 'UNAUTHORIZED'
+  | 'INSUFFICIENT_CREDIT'
   | 'FORBIDDEN'
   | 'NOT_FOUND'
   | 'CONFLICT'
@@ -27,6 +28,15 @@ export class AppError extends Error {
   }
   static unauthorized(message = 'Kimlik doğrulaması gerekli') {
     return new AppError(401, 'UNAUTHORIZED', message);
+  }
+  /** 402: ücretli çağrı için kredi yetmiyor. Sağlayıcı çağrılmaz. */
+  static insufficientCredit(balanceUsd: number, neededUsd: number) {
+    return new AppError(
+      402,
+      'INSUFFICIENT_CREDIT',
+      `Krediniz yetersiz: kalan $${balanceUsd.toFixed(4)}, bu çağrı için en az $${neededUsd.toFixed(4)} gerekir. Yöneticiden kredi isteyin.`,
+      { balanceUsd, neededUsd },
+    );
   }
   static forbidden(message = 'Bu işlem için yetkiniz yok') {
     return new AppError(403, 'FORBIDDEN', message);

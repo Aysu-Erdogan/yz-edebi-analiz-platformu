@@ -3,14 +3,17 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { parseEnv } from '../src/config/env.js';
 import { PAID_CALL_LIMIT } from '../src/middleware/rate-limit.js';
 import type { AuthService } from '../src/services/auth.service.js';
+import type { CreditService } from '../src/services/credit.service.js';
 import { authFixture } from './auth-helpers.js';
 import { buildTestApp } from './helpers.js';
 
 let auth: AuthService;
+let credit: CreditService;
 let cookie: string;
 beforeAll(async () => {
   const fx = await authFixture();
   auth = fx.auth;
+  credit = fx.credit;
   cookie = fx.memberCookie;
 });
 
@@ -23,6 +26,7 @@ function paidApp(env = parseEnv({ NODE_ENV: 'test' })) {
   const app = buildTestApp({
     env,
     auth,
+    credit,
     comparisons: { compare } as never,
     previews: { preview } as never,
   });

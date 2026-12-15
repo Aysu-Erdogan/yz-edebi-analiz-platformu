@@ -4,6 +4,7 @@ import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createLogger } from './lib/logger.js';
 import { createDb, pingDb, type Db } from './lib/prisma.js';
 import { createProviderRegistry } from './providers/registry.js';
+import { PrismaCreditRepository } from './repositories/prisma-credit.repository.js';
 import { PrismaEvaluationRepository } from './repositories/prisma-evaluation.repository.js';
 import { PrismaExportRepository } from './repositories/prisma-export.repository.js';
 import { PrismaPromptTemplateRepository } from './repositories/prisma-prompt-template.repository.js';
@@ -15,6 +16,7 @@ import { PrismaUsageRepository } from './repositories/prisma-usage.repository.js
 import { PrismaUserRepository } from './repositories/prisma-user.repository.js';
 import { createAuthService } from './services/auth.service.js';
 import { createComparisonService } from './services/comparison.service.js';
+import { createCreditService } from './services/credit.service.js';
 import { createEvaluationService } from './services/evaluation.service.js';
 import { createGenerationPreviewService } from './services/generation-preview.service.js';
 import { createPromptTemplateService } from './services/prompt-template.service.js';
@@ -86,8 +88,14 @@ async function main(): Promise<void> {
         secret: env.SESSION_SECRET ?? randomBytes(32).toString('hex'),
       })
     : undefined;
+  const credit =
+    db && users
+      ? createCreditService({ credit: new PrismaCreditRepository(db), users })
+      : undefined;
   const usage =
-    db && users ? createUsageService({ users, usage: new PrismaUsageRepository(db) }) : undefined;
+    db && users
+      ? createUsageService({ users, usage: new PrismaUsageRepository(db), credit })
+      : undefined;
 
   const app = createApp({
     env,
@@ -101,6 +109,7 @@ async function main(): Promise<void> {
     texts: db ? new PrismaTextLibraryRepository(db) : undefined,
     auth,
     usage,
+    credit,
   });
 
   const server = app.listen(env.PORT, () => {

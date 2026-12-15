@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { requireLogin } from './middleware/auth.js';
 import { createPaidCallLimiter } from './middleware/rate-limit.js';
 import type { ExportRepository } from './repositories/export.repository.js';
+import { createAdminCreditRouter } from './routes/admin-credit.js';
 import { createAdminUsageRouter } from './routes/admin-usage.js';
 import { createAnalyticsRouter } from './routes/analytics.js';
 import { createAuthRouter } from './routes/auth.js';
@@ -20,6 +21,7 @@ import { createTextsRouter } from './routes/texts.js';
 import type { TextLibraryRepository } from './repositories/text-library.repository.js';
 import type { AuthService } from './services/auth.service.js';
 import type { ComparisonService } from './services/comparison.service.js';
+import type { CreditService } from './services/credit.service.js';
 import type { GenerationPreviewService } from './services/generation-preview.service.js';
 import type { RubricService } from './services/rubric.service.js';
 import type { UsageService } from './services/usage.service.js';
@@ -44,6 +46,8 @@ export interface AppDeps {
   auth?: AuthService;
   /** Kullanım defteri: ücretli çağrıları yazar, yönetici özetini verir. Tanımsızsa kayıt tutulmaz ve özet ucu açılmaz. */
   usage?: UsageService;
+  /** Kredi: ücretli çağrıdan önce rezerv ayırır, yöneticiye kredi verme ucunu açar. Ücretli uçlar için zorunludur. */
+  credit?: CreditService;
 }
 
 /** Express uygulamasını kurar (dinlemez). Böylece testler gerçek porta ihtiyaç duymaz. */
@@ -59,10 +63,15 @@ export function createApp({
   texts,
   auth,
   usage,
+  credit,
 }: AppDeps): Express {
   // Ücretli uçlar girişsiz açılmaz: kimlik servisi yoksa uygulama hiç kurulmaz (hata durumunda kapalı kalır).
   if ((comparisons || previews) && !auth) {
     throw new Error('Ücretli uçlar (karşılaştırma, yazdırma) için kimlik servisi (auth) gerekir');
+  }
+  // Aynı kural kredi için: yapılandırma unutulursa harcama sınırsız kalmasın, uygulama kurulamasın.
+  if ((comparisons || previews) && !credit) {
+    throw new Error('Ücretli uçlar (karşılaştırma, yazdırma) için kredi servisi (credit) gerekir');
   }
 
   const app = express();
@@ -103,10 +112,12 @@ export function createApp({
   api.use(createHealthRouter({ version, checkDb }));
   if (auth) api.use(createAuthRouter(auth));
   if (auth && usage) api.use(createAdminUsageRouter(auth, usage));
+  if (auth && credit) api.use(createAdminCreditRouter(auth, credit));
   if (rubrics) api.use(createRubricsRouter(rubrics));
   if (exports) api.use(createAnalyticsRouter(exports));
-  if (comparisons) api.use(createComparisonsRouter(comparisons, usage));
-  if (previews) api.use(createGenerationPreviewRouter(previews, usage));
+  // `credit` yukarıda zorunlu kılındı: bu iki uç tanımlıysa kredi de vardır.
+  if (comparisons) api.use(createComparisonsRouter(comparisons, credit!, usage));
+  if (previews) api.use(createGenerationPreviewRouter(previews, credit!, usage));
   if (texts) api.use(createTextsRouter(texts));
   app.use('/api/v1', api);
 

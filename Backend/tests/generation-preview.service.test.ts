@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
+import { estimateCostUsd } from '../src/domain/model-params.js';
 import { AppError } from '../src/lib/errors.js';
 import {
   ProviderError,
+  estimateTokens,
   type GenerateRequest,
   type GenerateResult,
   type LLMProvider,
@@ -131,5 +133,69 @@ describe('GenerationPreviewService', () => {
     expect((error as AppError).message).not.toContain('HAM-AYRINTI');
     expect((error as AppError).message).toContain('Claude Sonnet 5.5');
     expect((error as AppError).message).toContain('empty_output');
+  });
+});
+
+function fakeGate() {
+  const hold = { settle: vi.fn(async () => {}), release: vi.fn(async () => {}) };
+  const gate = vi.fn(async (_estimateUsd: number) => hold);
+  return { gate, hold };
+}
+
+describe('GenerationPreviewService: kredi kapısı', () => {
+  it('çağrıdan önce en kötü durum maliyetiyle kapıyı çağırır; başarıda gerçek maliyetle settle eder', async () => {
+    const { service, generateText } = setup();
+    const { gate, hold } = fakeGate();
+    await service.preview(request, gate);
+
+    const prompt = 'Tür: şiir. Uzunluk: 3-5 kıta. Tema: Doğa.';
+    expect(gate).toHaveBeenCalledTimes(1);
+    expect(gate).toHaveBeenCalledWith(
+      estimateCostUsd(estimateTokens(prompt), 8192, claude.params.priceUsdPerMillion),
+    );
+    expect(gate.mock.invocationCallOrder[0]).toBeLessThan(
+      generateText.mock.invocationCallOrder[0]!,
+    );
+    expect(hold.settle).toHaveBeenCalledWith(0.0007);
+    expect(hold.release).not.toHaveBeenCalled();
+  });
+
+  it('kapı reddederse (402) sağlayıcı hiç çağrılmaz ve hata aynen çıkar', async () => {
+    const { service, generateText } = setup();
+    const gate = vi.fn(async () => {
+      throw AppError.insufficientCredit(0, 0.1);
+    });
+    await expect(service.preview(request, gate)).rejects.toMatchObject({
+      status: 402,
+      code: 'INSUFFICIENT_CREDIT',
+    });
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
+  it('sağlayıcı hata verirse rezerv iade edilir, settle çağrılmaz', async () => {
+    const { service } = setup({
+      generate: async () => {
+        throw new ProviderError('empty_output', 'x');
+      },
+    });
+    const { gate, hold } = fakeGate();
+    await expect(service.preview(request, gate)).rejects.toMatchObject({ status: 503 });
+    expect(hold.release).toHaveBeenCalledTimes(1);
+    expect(hold.settle).not.toHaveBeenCalled();
+  });
+
+  it('geçersiz istekte ve maliyet sınırı aşımında kapı çağrılmaz (rezerv hiç ayrılmaz)', async () => {
+    const pricey = {
+      ...claude,
+      params: { maxTokens: 8192, priceUsdPerMillion: { input: 100, output: 1000 } },
+    };
+    const { gate } = fakeGate();
+    await expect(
+      setup().service.preview({ ...request, genre: 'roman' }, gate),
+    ).rejects.toBeInstanceOf(ZodError);
+    await expect(setup({ models: [pricey] }).service.preview(request, gate)).rejects.toMatchObject({
+      status: 400,
+    });
+    expect(gate).not.toHaveBeenCalled();
   });
 });

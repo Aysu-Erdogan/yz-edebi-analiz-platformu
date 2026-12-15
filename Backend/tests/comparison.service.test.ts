@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
+import { estimateCostUsd } from '../src/domain/model-params.js';
 import { AppError } from '../src/lib/errors.js';
-import type { LLMProvider } from '../src/providers/provider.js';
+import { estimateTokens, type LLMProvider } from '../src/providers/provider.js';
 import type { ProviderModelRecord } from '../src/repositories/provider-model.repository.js';
 import type { NewManualText } from '../src/repositories/text.repository.js';
-import { createComparisonService } from '../src/services/comparison.service.js';
+import {
+  JUDGE_PROMPT_OVERHEAD_TOKENS,
+  createComparisonService,
+} from '../src/services/comparison.service.js';
 import type { EvaluationResult } from '../src/services/evaluation.service.js';
 import type { RubricService } from '../src/services/rubric.service.js';
 
@@ -254,5 +258,105 @@ describe('karşılaştırma servisi: ön koşullar (para harcanmadan, kayıt aç
     const s = setup();
     await s.service.compare({ ...valid, genre: 'hikaye' });
     expect(s.getActiveRubric).toHaveBeenCalledWith('hikaye');
+  });
+});
+
+const priced: ProviderModelRecord = {
+  ...judge,
+  params: { maxTokens: 4096, priceUsdPerMillion: { input: 0.14, output: 0.28 } },
+};
+
+function fakeGate() {
+  const hold = { settle: vi.fn(async () => {}), release: vi.fn(async () => {}) };
+  const gate = vi.fn(async (_estimateUsd: number) => hold);
+  return { gate, hold };
+}
+
+describe('karşılaştırma servisi: kredi kapısı', () => {
+  it('metin kaydetmeden ve puanlamadan önce, en kötü durum tahminiyle kapıyı çağırır', async () => {
+    const { service, texts, evaluate } = setup({ models: [priced] });
+    const { gate } = fakeGate();
+    await service.compare(valid, gate);
+
+    // Her metin: tahmini giriş (metin + sabit komut payı) ve en çok çıktı tokenı (hakemin maxTokens ayarı).
+    const expected = valid.items.reduce(
+      (total, i) =>
+        total +
+        estimateCostUsd(
+          estimateTokens(i.body) + JUDGE_PROMPT_OVERHEAD_TOKENS,
+          4096,
+          priced.params.priceUsdPerMillion,
+        )!,
+      0,
+    );
+    expect(gate).toHaveBeenCalledTimes(1);
+    expect(gate.mock.calls[0]![0]).toBeCloseTo(expected, 10);
+    expect(gate.mock.invocationCallOrder[0]).toBeLessThan(
+      texts.createManual.mock.invocationCallOrder[0]!,
+    );
+    expect(gate.mock.invocationCallOrder[0]).toBeLessThan(evaluate.mock.invocationCallOrder[0]!);
+  });
+
+  it('kapı 402 verirse metin kaydedilmez ve hakem çağrılmaz', async () => {
+    const { service, texts, evaluate } = setup({ models: [priced] });
+    const gate = vi.fn(async () => {
+      throw AppError.insufficientCredit(0, 0.01);
+    });
+    await expect(service.compare(valid, gate)).rejects.toMatchObject({
+      status: 402,
+      code: 'INSUFFICIENT_CREDIT',
+    });
+    expect(texts.createManual).not.toHaveBeenCalled();
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it('en az bir metin puanlandıysa toplam maliyetle settle eder', async () => {
+    const { service } = setup({
+      models: [priced],
+      evaluate: (i) =>
+        Promise.resolve(i.textId === 102 ? failed(i.textId) : succeeded(i.textId, 80, 0.002)),
+    });
+    const { gate, hold } = fakeGate();
+    const result = await service.compare(valid, gate);
+    expect(result.totalCostUsd).toBeCloseTo(0.004, 10);
+    expect(hold.settle).toHaveBeenCalledWith(result.totalCostUsd);
+    expect(hold.release).not.toHaveBeenCalled();
+  });
+
+  it('hiçbir metin puanlanamadıysa rezerv tamamen iade edilir', async () => {
+    const { service } = setup({
+      models: [priced],
+      evaluate: (i) => Promise.resolve(failed(i.textId)),
+    });
+    const { gate, hold } = fakeGate();
+    await service.compare(valid, gate);
+    expect(hold.release).toHaveBeenCalledTimes(1);
+    expect(hold.settle).not.toHaveBeenCalled();
+  });
+
+  it('beklenmedik hata olursa rezerv iade edilir ve hata aynen çıkar', async () => {
+    const { service } = setup({
+      models: [priced],
+      evaluate: () => Promise.reject(new Error('boom')),
+    });
+    const { gate, hold } = fakeGate();
+    await expect(service.compare(valid, gate)).rejects.toThrow('boom');
+    expect(hold.release).toHaveBeenCalledTimes(1);
+    expect(hold.settle).not.toHaveBeenCalled();
+  });
+
+  it('fiyatı bilinmeyen hakemde kredi hesaplanamaz: 400 verir, kapı ve hakem çağrılmaz', async () => {
+    const { service, evaluate } = setup({ models: [judge] }); // judge.params boş
+    const { gate } = fakeGate();
+    await expect(service.compare(valid, gate)).rejects.toMatchObject({ status: 400 });
+    expect(gate).not.toHaveBeenCalled();
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it('geçersiz istekte kapı çağrılmaz', async () => {
+    const { service } = setup({ models: [priced] });
+    const { gate } = fakeGate();
+    await expect(service.compare({ ...valid, items: [item('tek')] }, gate)).rejects.toThrow();
+    expect(gate).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import type {
   UsageRepository,
 } from '../repositories/usage.repository.js';
 import type { Role, StoredUser, UserRepository } from '../repositories/user.repository.js';
+import type { CreditService } from './credit.service.js';
 
 export interface UsageGroup {
   key: string;
@@ -19,6 +20,8 @@ export interface UsageUserRow {
   costUsd: number;
   /** Son çağrının zamanı (ISO); hiç çağrısı yoksa boş. */
   lastAt: string | null;
+  /** Kalan kredi (dolar); hiç kredi satırı yoksa 0. Rezerv ayrılmışsa düşülmüş halidir. */
+  balanceUsd: number;
 }
 
 /** Yönetici panelinin özeti. Dolar değerleri tahmindir, fatura değildir; maliyeti bilinmeyen çağrı 0 sayılır. */
@@ -42,12 +45,24 @@ function addTo(groups: Map<string, UsageGroup>, key: string, costUsd: number): v
 
 const byCalls = (a: UsageGroup, b: UsageGroup) => b.calls - a.calls || a.key.localeCompare(b.key);
 
-/** Saf toplama: veritabanına dokunmaz. Parola özeti özete hiç girmez. */
-export function summarizeUsage(users: StoredUser[], events: StoredUsageEvent[]): UsageSummary {
+/** Saf toplama: veritabanına dokunmaz. Parola özeti özete hiç girmez. `balances`: kullanıcı numarası → kalan kredi (dolar). */
+export function summarizeUsage(
+  users: StoredUser[],
+  events: StoredUsageEvent[],
+  balances: ReadonlyMap<number, number> = new Map(),
+): UsageSummary {
   const rows = new Map<number, UsageUserRow>(
     users.map((u) => [
       u.id,
-      { userId: u.id, email: u.email, role: u.role, calls: 0, costUsd: 0, lastAt: null },
+      {
+        userId: u.id,
+        email: u.email,
+        role: u.role,
+        calls: 0,
+        costUsd: 0,
+        lastAt: null,
+        balanceUsd: balances.get(u.id) ?? 0,
+      },
     ]),
   );
   const genre = new Map<string, UsageGroup>();
@@ -90,6 +105,8 @@ export interface UsageService {
 export interface UsageDeps {
   users: Pick<UserRepository, 'findAll'>;
   usage: UsageRepository;
+  /** Verilirse özet kullanıcı başına kalan krediyi de içerir; yoksa hepsi 0 görünür. */
+  credit?: Pick<CreditService, 'balancesUsd'>;
 }
 
 // shortcut: özet tüm satırları belleğe okuyup toplar; iki-üç kullanıcılı demo için yeter, binlerce satırı
@@ -97,6 +114,11 @@ export interface UsageDeps {
 export function createUsageService(deps: UsageDeps): UsageService {
   return {
     record: (event) => deps.usage.add(event),
-    summary: async () => summarizeUsage(await deps.users.findAll(), await deps.usage.findAll()),
+    summary: async () =>
+      summarizeUsage(
+        await deps.users.findAll(),
+        await deps.usage.findAll(),
+        await deps.credit?.balancesUsd(),
+      ),
   };
 }

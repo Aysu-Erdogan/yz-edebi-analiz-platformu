@@ -154,6 +154,10 @@ describe('erişilebilirlik (axe-core): tüm sayfalar ve durumlar, tam uygulama (
     const full = renderApp('/yonetim');
     await screen.findByRole('table', { name: /Kullanıcı başına/ });
     await expectNoA11yViolations();
+    // Kredi formu: eksik alan uyarısı da erişilebilir olmalı.
+    await userEvent.click(screen.getByRole('button', { name: 'Kredi ver' }));
+    await screen.findByRole('alert');
+    await expectNoA11yViolations();
     full.unmount();
 
     stubApi(

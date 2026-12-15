@@ -7,15 +7,18 @@ import {
   type PreviewResult,
 } from '../src/services/generation-preview.service.js';
 import type { AuthService } from '../src/services/auth.service.js';
+import type { CreditService } from '../src/services/credit.service.js';
 import { authFixture } from './auth-helpers.js';
 import { buildTestApp } from './helpers.js';
 
 let auth: AuthService;
+let credit: CreditService;
 let cookie: string;
 let adminCookie: string;
 beforeAll(async () => {
   const fx = await authFixture();
   auth = fx.auth;
+  credit = fx.credit;
   cookie = fx.memberCookie;
   adminCookie = fx.adminCookie;
 });
@@ -32,7 +35,7 @@ const body = { genre: 'siir', theme: 'Doğa', provider: 'anthropic' };
 
 function app(preview: GenerationPreviewService['preview'] = async () => result) {
   const service = { preview: vi.fn(preview) };
-  return { service, app: buildTestApp({ auth, previews: service }) };
+  return { service, app: buildTestApp({ auth, credit, previews: service }) };
 }
 
 describe('POST /generations/preview', () => {
@@ -44,7 +47,7 @@ describe('POST /generations/preview', () => {
       .send(body);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, data: result });
-    expect(service.preview).toHaveBeenCalledWith(body);
+    expect(service.preview).toHaveBeenCalledWith(body, expect.any(Function)); // ikinci argüman: kredi kapısı
   });
 
   it('geçersiz gövdede (hakem sağlayıcısı deepseek) 400 VALIDATION_ERROR döner, çağrı yapılmaz', async () => {
@@ -54,7 +57,7 @@ describe('POST /generations/preview', () => {
       templates: { getLatest: vi.fn() },
       providers: { get: vi.fn(() => ({ generateText }) as never) },
     });
-    const res = await request(buildTestApp({ auth, previews: service }))
+    const res = await request(buildTestApp({ auth, credit, previews: service }))
       .post('/api/v1/generations/preview')
       .set('Cookie', cookie)
       .send({ ...body, provider: 'deepseek' });
@@ -113,5 +116,9 @@ describe('POST /generations/preview: giriş zorunlu', () => {
 
   it('kimlik servisi olmadan ücretli uç açılmaz: uygulama kurulamaz (kapalı hata)', () => {
     expect(() => buildTestApp({ previews: { preview: vi.fn() } })).toThrow(/kimlik/i);
+  });
+
+  it('kredi servisi olmadan ücretli uç açılmaz: sınırsız harcama olmasın, uygulama kurulamaz', () => {
+    expect(() => buildTestApp({ auth, previews: { preview: vi.fn() } })).toThrow(/kredi/i);
   });
 });
