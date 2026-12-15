@@ -1,9 +1,10 @@
 import { Link, Navigate } from 'react-router-dom';
 import { Marker } from '../components/Marker';
 import { PageHeader } from '../components/PageHeader';
+import { UsagePanel } from '../features/usage/UsagePanel';
 import { useAuth } from '../lib/auth';
 
-/** Yönetim kabuğu (F4B dilim 1): yalnızca yöneticiye açık. Asıl paneller sonraki dilimlerde buraya gelir. */
+/** Yönetim sayfası: yalnızca yöneticiye açık. Kullanım özeti (F4B dilim 2A) burada; diğer paneller sonraki dilimlerde. */
 export function Admin() {
   const { user } = useAuth();
 
@@ -32,9 +33,10 @@ export function Admin() {
       <PageHeader eyebrow="Yönetim" title={<Marker>Yönetim</Marker>}>
         Giriş yapan yönetici: <strong>{user.email}</strong>
       </PageHeader>
-      <div className="card">
-        <p>Kullanım takibi, site ayarları ve rubrik yükleme sonraki adımlarda burada olacak.</p>
-      </div>
+      <UsagePanel />
+      <p className="text-muted text-sm">
+        Site ayarları ve rubrik yükleme sonraki adımlarda burada olacak.
+      </p>
     </div>
   );
 }

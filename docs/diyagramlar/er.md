@@ -14,6 +14,7 @@ erDiagram
     RUBRICS ||--|{ RUBRIC_CRITERIA : "içerir"
     RUBRIC_CRITERIA ||--|{ RUBRIC_LEVELS : "düzeyleri"
     EVALUATIONS ||--|{ EVALUATION_SCORES : "kriter puanları"
+    USERS ||--o{ USAGE_EVENTS : "ücretli çağrı yapar"
 
     PROVIDER_MODELS {
         int id PK
@@ -119,7 +120,18 @@ erDiagram
         int id PK
         string email UK
         string password_hash
-        enum role "admin"
+        enum role "admin, member"
+    }
+    USAGE_EVENTS {
+        int id PK
+        int user_id FK
+        enum kind "compare, preview"
+        enum genre
+        string model
+        int input_tokens
+        int output_tokens
+        float cost_usd
+        datetime created_at
     }
 ```
 

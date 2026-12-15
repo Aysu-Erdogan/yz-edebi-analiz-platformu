@@ -17,3 +17,4 @@ Her önemli teknik karar burada kısa bir kayıtla tutulur: **bağlam, karar, so
 | 0011 | [Puanlamayı tek sabit yapay zekâ hakem yapar (DeepSeek Flash)](0011-tek-sabit-hakem.md) | Kabul    |
 | 0012 | [Nazire adı, "Ferah" paleti ve ana sayfa](0012-nazire-kimligi-ve-ana-sayfa.md) | Kabul    |
 | 0013 | [Yönetici kimlik doğrulaması: scrypt parola ve imzalı httpOnly çerez](0013-yonetici-kimlik-dogrulama.md) | Kabul    |
+| 0014 | [Ücretli çağrılar için kullanım defteri (kredi sonraki aşamada)](0014-kullanim-defteri.md) | Kabul    |

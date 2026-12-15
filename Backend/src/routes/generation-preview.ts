@@ -1,16 +1,32 @@
 import { Router } from 'express';
+import type { Genre } from '../domain/rubric.js';
 import { sendOk } from '../lib/http.js';
 import type { GenerationPreviewService } from '../services/generation-preview.service.js';
+import type { UsageService } from '../services/usage.service.js';
+import { recordUsage } from './usage-record.js';
 
 /**
- * Karşılaştır sayfasındaki "yazdır" ucu. Ücretli model çağrısı yapar, hiçbir şey kaydetmez. Hız sınırı
- * `app.ts`'te bağlanır; yönetici girişi gelene kadar (F4) herkese açıktır: platform gerçek kullanıma açılmayacak.
+ * Karşılaştır sayfasındaki "yazdır" ucu. Ücretli model çağrısı yapar, araştırma verisine hiçbir şey kaydetmez;
+ * yalnızca kullanım defterine bir satır yazılır. Giriş ve hız sınırı `app.ts`'te bağlanır.
  */
-export function createGenerationPreviewRouter(service: GenerationPreviewService): Router {
+export function createGenerationPreviewRouter(
+  service: GenerationPreviewService,
+  usage?: UsageService,
+): Router {
   const router = Router();
 
   router.post('/generations/preview', async (req, res) => {
-    sendOk(res, await service.preview(req.body));
+    const result = await service.preview(req.body);
+    await recordUsage(usage, req, res, {
+      kind: 'preview',
+      // Servis gövdeyi doğruladı (tür yalnızca siir/hikaye/deneme olabilir), yoksa buraya gelinmezdi.
+      genre: (req.body as { genre: Genre }).genre,
+      model: `${result.provider}/${result.model}`,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      costUsd: result.costUsd,
+    });
+    sendOk(res, result);
   });
 
   return router;

@@ -55,6 +55,11 @@ enum Role {
   member
 }
 
+enum UsageKind {
+  compare
+  preview
+}
+
 // ---------------------------------------------------------------- Modeller
 
 /// Yapılandırılmış YZ modelleri. Model emekli olunca kod değil kayıt güncellenir.
@@ -263,5 +268,27 @@ model User {
   role         Role     @default(member)
   createdAt    DateTime @default(now()) @map("created_at")
 
+  usageEvents UsageEvent[]
+
   @@map("users")
+}
+
+/// Ücretli çağrı defteri (F4B dilim 2): Karşılaştır ve Yazdır'da kim, ne zaman, hangi model, ne kadar harcadı.
+/// Araştırma verisinden (texts, generations, evaluations) ayrıdır: analiz ve dışa aktarma buraya bakmaz.
+/// Karşılaştır'da istek başına tek satır (üç metnin toplamı). Maliyet tahminidir, fatura değildir.
+model UsageEvent {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @map("user_id")
+  kind         UsageKind
+  genre        Genre
+  model        String    @db.VarChar(128) // yanıttaki ad: "sağlayıcı/model"
+  inputTokens  Int?      @map("input_tokens")
+  outputTokens Int?      @map("output_tokens")
+  costUsd      Float?    @map("cost_usd")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("usage_events")
 }

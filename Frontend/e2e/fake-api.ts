@@ -5,6 +5,7 @@ import { threeItems } from '../src/test/compare-fixture';
 import { texts } from '../src/test/library-fixture';
 import type { ComparisonResult } from '../src/features/compare/data';
 import { rubrics } from '../src/test/rubric-fixture';
+import { usageSummary } from '../src/test/usage-fixture';
 
 export { expect };
 
@@ -71,6 +72,7 @@ export function setSession(api: FakeApi, session: 'guest' | 'member' | 'admin' =
 // Gerçek veri değil: ekranın okuduğu biçimi sınayan vitest örnekleri (src/test) yeniden kullanılır.
 const defaults = (): Record<string, Reply> => ({
   'GET /auth/me': { data: MEMBER_USER },
+  'GET /admin/usage': { data: usageSummary },
   'GET /health': {
     data: { status: 'ok', version: 'test', uptimeSeconds: 1, checks: { database: 'up' } },
   },

@@ -19,6 +19,8 @@ export class DuplicateUserError extends Error {
 export interface UserRepository {
   findByEmail(email: string): Promise<StoredUser | null>;
   findById(id: number): Promise<StoredUser | null>;
+  /** Tüm hesaplar, kimlik sırasıyla. */
+  findAll(): Promise<StoredUser[]>;
   /** Aynı e-posta varsa `DuplicateUserError` fırlatır. Rol her zaman açıkça verilir. */
   create(input: { email: string; passwordHash: string; role: Role }): Promise<StoredUser>;
 }
