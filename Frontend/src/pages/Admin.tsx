@@ -1,11 +1,12 @@
 import { Link, Navigate } from 'react-router-dom';
 import { Marker } from '../components/Marker';
 import { PageHeader } from '../components/PageHeader';
+import { RubricAdmin } from '../features/rubric/RubricAdmin';
 import { SiteSettingsForm } from '../features/settings/SiteSettingsForm';
 import { UsagePanel } from '../features/usage/UsagePanel';
 import { useAuth } from '../lib/auth';
 
-/** Yönetim sayfası: yalnızca yöneticiye açık. Kullanım özeti (F4B dilim 2A) burada; diğer paneller sonraki dilimlerde. */
+/** Yönetim sayfası: yalnızca yöneticiye açık. Kullanım özeti ve kredi, site ayarları, rubrik yükleme; toplu iş sonraki dilimde. */
 export function Admin() {
   const { user } = useAuth();
 
@@ -36,7 +37,7 @@ export function Admin() {
       </PageHeader>
       <UsagePanel />
       <SiteSettingsForm />
-      <p className="text-muted text-sm">Rubrik yükleme sonraki adımda burada olacak.</p>
+      <RubricAdmin />
     </div>
   );
 }

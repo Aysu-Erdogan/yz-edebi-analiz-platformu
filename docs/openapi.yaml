@@ -123,12 +123,17 @@ paths:
                       data: { $ref: '#/components/schemas/Rubric' }
         '404':
           $ref: '#/components/responses/Error'
-  /rubrics/import:
+  /admin/rubrics:
     post:
       tags: [Rubrik]
       summary: Rubrik JSON'unu içe aktar (taslak olarak)
-      description: Şema ve ağırlık doğrulaması yapılır. Yönetici yetkisi gerekir.
-      x-status: planned
+      description: |
+        Şema ve ağırlık doğrulaması yapılır; geçersizse 400 `VALIDATION_ERROR` döner ve `error.details` hangi
+        alanın neden hatalı olduğunu listeler (`{ path, message }`). Aynı tür ve sürüm ikinci kez yüklenemez (409).
+        Yüklenen rubrik taslaktır; etkinleştirilene kadar puanlamada kullanılmaz. Düzeltme ve silme ucu yoktur:
+        hata varsa yeni sürüm adıyla yüklenir. YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403.
+        Önbelleğe alınmaz.
+      x-status: implemented
       operationId: importRubric
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -138,25 +143,52 @@ paths:
             schema: { $ref: '#/components/schemas/RubricInput' }
       responses:
         '201':
-          description: Oluşturuldu
+          description: Taslak olarak kaydedilen rubrik
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rubric' }
         '400':
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
-  /rubrics/{id}/activate:
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /admin/rubrics/{id}/activate:
     post:
       tags: [Rubrik]
       summary: Rubriği etkinleştir
-      description: Aynı türdeki önceki etkin rubrik arşivlenir.
-      x-status: planned
+      description: |
+        Aynı türdeki önceki etkin rubrik arşivlenir; arşivdeki bir rubrik de yeniden etkinleştirilebilir (geri alma).
+        Sonraki puanlamalar etkinleşen rubrikle yapılır; eski sonuçlar kendi rubrik sürümüyle kalır. YALNIZCA
+        YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
+      x-status: implemented
       operationId: activateRubric
       security: [{ cookieAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
         '200':
-          description: Etkinleştirildi
+          description: Etkinleştirilen rubrik
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rubric' }
+        '400':
+          $ref: '#/components/responses/Error'
         '401':
+          $ref: '#/components/responses/Error'
+        '403':
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'

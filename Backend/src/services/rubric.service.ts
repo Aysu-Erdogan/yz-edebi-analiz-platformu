@@ -59,7 +59,7 @@ function toInput(rubric: StoredRubric): RubricInput {
 
 /**
  * Rubrik iş kuralları. Veriye yalnızca `RubricRepository` üzerinden erişir.
- * Yönetici yetkisi (içe aktarma, güncelleme, etkinleştirme) F4'te rota katmanına eklenecek.
+ * Yönetici yetkisi (içe aktarma, etkinleştirme) rota katmanında `requireAdmin` ile denetlenir.
  */
 export function createRubricService(
   repo: RubricRepository,
