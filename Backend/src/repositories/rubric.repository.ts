@@ -7,6 +7,12 @@ export type StoredRubric = RubricInput & {
   /** İlk kez bir değerlendirmede kullanıldığı an. Dolunca rubrik değiştirilemez (ADR 0003). */
   usedAt: Date | null;
   createdAt: Date;
+  /** Çöp kutusu (ADR 0016). `false` = çöpte süresi dolup kalıcı silinmiş; satır durur, yalnızca kodla geri gelir. */
+  alive: boolean;
+  /** Çöpe atıldığı an; çöpte değilse null. */
+  trashedAt: Date | null;
+  /** Çöpteyken kalıcı silinme anı (atıldığı andaki ayara göre hesaplanır); çöpte değilse null. */
+  purgeAt: Date | null;
 };
 
 export interface RubricFilter {
@@ -34,15 +40,32 @@ export interface RubricRepository {
   /** Taslak olarak kaydeder. Aynı tür+sürüm varsa `DuplicateRubricError` fırlatır. */
   create(input: RubricInput): Promise<StoredRubric>;
 
+  /** Çöpteki ve kalıcı silinmiş satırları da bulur (servis bunları herkese gizler). */
   findById(id: number): Promise<StoredRubric | null>;
 
+  /** Çöpteki ve kalıcı silinmiş satırları da bulur: tür+sürüm adı onlarda da dolu kalır. */
   findByGenreVersion(genre: Genre, version: string): Promise<StoredRubric | null>;
 
-  /** Kimliğe (id) göre artan sırada döner. */
+  /** Kimliğe (id) göre artan sırada döner. Çöpteki ve kalıcı silinmiş rubrikler listede yoktur. */
   list(filter?: RubricFilter): Promise<StoredRubric[]>;
 
   /** Türün etkin rubriği, yoksa null. */
   findActive(genre: Genre): Promise<StoredRubric | null>;
+
+  /**
+   * Çöpe atar (satır silinmez). Etkin, kullanılmış, zaten çöpteki ya da kalıcı silinmiş rubrik atılmaz:
+   * koşul tek sorguda denetlenir. Atılmadıysa (ya da rubrik yoksa) null.
+   */
+  trash(id: number, at: Date, purgeAt: Date): Promise<StoredRubric | null>;
+
+  /** Çöpten geri alır. Çöpte değilse ya da kalıcı silinmişse null. */
+  restore(id: number): Promise<StoredRubric | null>;
+
+  /** Çöp kutusundakiler (kalıcı silinmişler hariç), kalıcı silinme anına göre artan. */
+  listTrashed(): Promise<StoredRubric[]>;
+
+  /** Çöpte süresi dolanları (`purgeAt <= now`) kalıcı silinmiş yapar (`alive = false`); satırlar durur. Kaç tane olduğunu döner. */
+  purgeExpired(now: Date): Promise<number>;
 
   /**
    * Rubriğin içeriğini tümüyle değiştirir (durum ve kullanım bilgisi korunur).

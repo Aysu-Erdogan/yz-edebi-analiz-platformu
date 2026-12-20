@@ -3,9 +3,13 @@ import { contrastRatio } from '../../lib/contrast';
 /** Yöneticinin değiştirebildiği ayarlar (Backend/src/repositories/settings.repository.ts ile aynı anahtarlar). */
 export const TEXT_KEYS = ['ustYazi', 'baslik', 'vurguluKisim', 'aciklama'] as const;
 export const COLOR_KEYS = ['dugmeRengi', 'vurguRengi'] as const;
+/** Seçmeli ayar: rubrik çöp kutusunda kalma süresi (ay), ADR 0016. */
+export const CHOICE_KEYS = ['copSuresiAy'] as const;
 export type TextKey = (typeof TEXT_KEYS)[number];
 export type ColorKey = (typeof COLOR_KEYS)[number];
-export type SettingKey = TextKey | ColorKey;
+export type ChoiceKey = (typeof CHOICE_KEYS)[number];
+export type SettingKey = TextKey | ColorKey | ChoiceKey;
+export const TRASH_MONTH_CHOICES = ['1', '3', '6'] as const;
 /** Yalnızca kaydedilmiş (varsayılandan farklı) ayarlar. */
 export type SiteSettings = Partial<Record<SettingKey, string>>;
 
@@ -22,6 +26,8 @@ export const DEFAULT_COLORS: Record<ColorKey, string> = {
   dugmeRengi: '#b4561a',
   vurguRengi: '#eded1c',
 };
+
+export const DEFAULT_CHOICES: Record<ChoiceKey, string> = { copSuresiAy: '3' };
 
 /** Düğme yazısı beyaz, vurgu bandındaki yazı sitenin koyu yazı rengidir (`--color-ink`). */
 export const COLOR_TEXT: Record<ColorKey, string> = {
@@ -59,6 +65,10 @@ export function parseSettings(raw: unknown): SiteSettings {
   for (const key of COLOR_KEYS) {
     const v = source[key];
     if (typeof v === 'string' && colorOk(key, v)) out[key] = v.toLowerCase();
+  }
+  const months = source.copSuresiAy;
+  if ((TRASH_MONTH_CHOICES as readonly unknown[]).includes(months)) {
+    out.copSuresiAy = months as string;
   }
   return out;
 }

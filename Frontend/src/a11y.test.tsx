@@ -34,6 +34,7 @@ function stubApi(mode: Mode = 'ok', over: Record<string, () => Response> = {}) {
       if (url.includes('/comparisons') && init?.method === 'POST')
         return Promise.resolve(envelope(threeItems));
       if (url.includes('/analytics/stats')) return Promise.resolve(envelope(report));
+      if (url.endsWith('/admin/rubrics/trash')) return Promise.resolve(envelope([])); // çöp kutusu boş
       if (url.includes('/rubrics')) return Promise.resolve(envelope(rubrics));
       if (/\/texts\/\d+/.test(url)) return Promise.resolve(envelope(detail()));
       if (url.includes('/texts')) return Promise.resolve(envelope(texts));

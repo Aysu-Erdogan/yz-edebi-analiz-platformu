@@ -183,4 +183,86 @@ describe('rubrik yazma uçları (yönetici)', () => {
       expect((await post(`/admin/rubrics/${id}/activate`, fx.adminCookie)).status, id).toBe(400);
     }
   });
+
+  describe('çöp kutusu (ADR 0016)', () => {
+    const send = (method: 'get' | 'delete' | 'post', path: string, cookie: string | null) => {
+      const req = request(app)[method](`/api/v1${path}`);
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+
+    it('girişsiz 401, kullanıcı 403 alır; hiçbir şey çöpe gitmez ya da geri gelmez', async () => {
+      const saved = await service.importRubric(sampleRubric('siir', '1.0'));
+      const other = await service.importRubric(sampleRubric('siir', '2.0'));
+      await service.trashRubric(other.id);
+
+      for (const [method, path] of [
+        ['delete', `/admin/rubrics/${saved.id}`],
+        ['post', `/admin/rubrics/${other.id}/restore`],
+        ['get', '/admin/rubrics/trash'],
+      ] as const) {
+        expect((await send(method, path, null)).status, path).toBe(401);
+        expect((await send(method, path, fx.memberCookie)).status, path).toBe(403);
+      }
+      expect((await service.listRubrics()).map((r) => r.id)).toEqual([saved.id]);
+      expect((await service.listTrashedRubrics()).map((r) => r.id)).toEqual([other.id]);
+    });
+
+    it('yönetici çöpe atar: herkese açık okuma 404 verir, çöp listesinde kalıcı silinme anıyla görünür', async () => {
+      const saved = await service.importRubric(sampleRubric('siir', '1.0'));
+
+      const res = await send('delete', `/admin/rubrics/${saved.id}`, fx.adminCookie);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body.data).toMatchObject({ id: saved.id });
+      expect(res.body.data.trashedAt).toEqual(expect.any(String));
+      expect(res.body.data.purgeAt).toEqual(expect.any(String));
+
+      expect((await request(app).get(`/api/v1/rubrics/${saved.id}`)).status).toBe(404);
+      expect((await request(app).get('/api/v1/rubrics')).body.data).toEqual([]);
+
+      const trash = await send('get', '/admin/rubrics/trash', fx.adminCookie);
+      expect(trash.status).toBe(200);
+      expect(trash.headers['cache-control']).toBe('no-store');
+      expect(trash.body.data.map((r: { id: number }) => r.id)).toEqual([saved.id]);
+    });
+
+    it('etkin rubrik çöpe atılamaz (409); yerinde kalır', async () => {
+      const saved = await service.importRubric(sampleRubric('siir', '1.0'));
+      await service.activateRubric(saved.id);
+      const res = await send('delete', `/admin/rubrics/${saved.id}`, fx.adminCookie);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('CONFLICT');
+      expect((await service.getRubric(saved.id)).status).toBe('active');
+    });
+
+    it('geri alma: rubrik yeniden herkese görünür; çöpte olmayan 409 alır', async () => {
+      const saved = await service.importRubric(sampleRubric('siir', '1.0'));
+      expect(
+        (await send('post', `/admin/rubrics/${saved.id}/restore`, fx.adminCookie)).status,
+      ).toBe(409);
+      await service.trashRubric(saved.id);
+
+      const res = await send('post', `/admin/rubrics/${saved.id}/restore`, fx.adminCookie);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body.data).toMatchObject({ id: saved.id, trashedAt: null, purgeAt: null });
+      expect((await request(app).get(`/api/v1/rubrics/${saved.id}`)).status).toBe(200);
+    });
+
+    it('olmayan rubrik 404, geçersiz kimlik 400 alır', async () => {
+      for (const [method, path] of [
+        ['delete', '/admin/rubrics/999'],
+        ['post', '/admin/rubrics/999/restore'],
+      ] as const) {
+        expect((await send(method, path, fx.adminCookie)).status, path).toBe(404);
+      }
+      for (const id of ['abc', '0', '-1', '1.5']) {
+        expect((await send('delete', `/admin/rubrics/${id}`, fx.adminCookie)).status, id).toBe(400);
+        expect(
+          (await send('post', `/admin/rubrics/${id}/restore`, fx.adminCookie)).status,
+          id,
+        ).toBe(400);
+      }
+    });
+  });
 });

@@ -113,6 +113,11 @@ model Rubric {
   sourceNote String?      @map("source_note") @db.Text
   usedAt     DateTime?    @map("used_at")
   createdAt  DateTime     @default(now()) @map("created_at")
+  // Çöp kutusu (ADR 0016): satır hiçbir zaman silinmez. `alive` 1 = hayatta, 0 = çöpte süresi dolup kalıcı silinmiş
+  // (yalnızca kodla/SQL ile geri getirilir). Çöpteyse `trashedAt` doludur ve `purgeAt` kalıcı silinme anıdır.
+  alive      Boolean      @default(true)
+  trashedAt  DateTime?    @map("trashed_at")
+  purgeAt    DateTime?    @map("purge_at")
 
   criteria    RubricCriterion[]
   evaluations Evaluation[]

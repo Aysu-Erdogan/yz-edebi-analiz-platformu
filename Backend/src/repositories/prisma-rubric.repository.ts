@@ -33,8 +33,16 @@ function toStored(row: RubricRow): StoredRubric {
     status: row.status,
     usedAt: row.usedAt,
     createdAt: row.createdAt,
+    alive: row.alive,
+    trashedAt: row.trashedAt,
+    purgeAt: row.purgeAt,
   };
 }
+
+/** Listelerde görünür: hayatta ve çöpte değil. */
+const visible = { alive: true, trashedAt: null } as const;
+/** Çöp kutusunda: hayatta ama atılmış (süresi dolanlar `alive = false` olur). */
+const trashed = { alive: true, trashedAt: { not: null } } as const;
 
 /** Kriter ve düzeyleri iç içe oluşturma verisi (sıra numarası dizideki konumdur). */
 function nestedCriteria(input: RubricInput) {
@@ -106,6 +114,7 @@ export class PrismaRubricRepository implements RubricRepository {
   async list(filter: RubricFilter = {}): Promise<StoredRubric[]> {
     const rows = await this.db.rubric.findMany({
       where: {
+        ...visible,
         ...(filter.genre !== undefined && { genre: filter.genre }),
         ...(filter.status !== undefined && { status: filter.status }),
       },
@@ -116,8 +125,46 @@ export class PrismaRubricRepository implements RubricRepository {
   }
 
   async findActive(genre: RubricInput['genre']): Promise<StoredRubric | null> {
-    const row = await this.db.rubric.findFirst({ where: { genre, status: 'active' }, include });
+    const row = await this.db.rubric.findFirst({
+      where: { ...visible, genre, status: 'active' },
+      include,
+    });
     return row ? toStored(row) : null;
+  }
+
+  /** Koşullar (etkin değil, kullanılmamış, hayatta, çöpte değil) güncellemenin içinde denetlenir: yarış olmaz. */
+  async trash(id: number, at: Date, purgeAt: Date): Promise<StoredRubric | null> {
+    const { count } = await this.db.rubric.updateMany({
+      where: { id, ...visible, usedAt: null, NOT: { status: 'active' } },
+      data: { trashedAt: at, purgeAt },
+    });
+    return count === 1 ? this.findById(id) : null;
+  }
+
+  async restore(id: number): Promise<StoredRubric | null> {
+    const { count } = await this.db.rubric.updateMany({
+      where: { id, ...trashed },
+      data: { trashedAt: null, purgeAt: null },
+    });
+    return count === 1 ? this.findById(id) : null;
+  }
+
+  async listTrashed(): Promise<StoredRubric[]> {
+    const rows = await this.db.rubric.findMany({
+      where: trashed,
+      orderBy: [{ purgeAt: 'asc' }, { id: 'asc' }],
+      include,
+    });
+    return rows.map(toStored);
+  }
+
+  /** Satırları silmez: yalnızca `alive` 0 olur (ADR 0016). */
+  async purgeExpired(now: Date): Promise<number> {
+    const { count } = await this.db.rubric.updateMany({
+      where: { ...trashed, purgeAt: { lte: now } },
+      data: { alive: false },
+    });
+    return count;
   }
 
   /** Tek işlemde: eski kriterler silinir, yenileri yazılır. Çakışma olursa işlem geri alınır. */

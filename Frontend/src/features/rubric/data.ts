@@ -24,6 +24,14 @@ export interface Rubric {
   scale: { min: number; max: number };
   criteria: RubricCriterion[];
   status: RubricStatus;
+  /** Bir değerlendirmede ilk kullanıldığı an; doluysa rubrik çöpe atılamaz. Eski yanıtlarda hiç gelmeyebilir. */
+  usedAt?: string | null;
+}
+
+/** Çöp kutusundaki rubrik (`GET /admin/rubrics/trash`): ne zaman atıldığı ve kalıcı silinmiş sayılacağı an. */
+export interface TrashedRubric extends Rubric {
+  trashedAt: string;
+  purgeAt: string;
 }
 
 export const STATUS_LABEL: Record<RubricStatus, string> = {

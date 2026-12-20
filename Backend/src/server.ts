@@ -22,11 +22,18 @@ import { createSettingsService } from './services/settings.service.js';
 import { createEvaluationService } from './services/evaluation.service.js';
 import { createGenerationPreviewService } from './services/generation-preview.service.js';
 import { createPromptTemplateService } from './services/prompt-template.service.js';
-import { createRubricService, type RubricService } from './services/rubric.service.js';
+import {
+  createRubricService,
+  DEFAULT_TRASH_MONTHS,
+  type RubricService,
+} from './services/rubric.service.js';
+import { trashMonthsOf } from './services/settings.service.js';
 import { createUsageService } from './services/usage.service.js';
+import { runEvery } from './lib/run-every.js';
 
 const VERSION = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+const PURGE_EVERY_MS = 60 * 60 * 1000;
 
 /** Karşılaştır sayfasının ucları: sağlayıcılar (anahtarlar süreç ortamından) ve kayıt defterleri. */
 function buildComparisonEndpoints(env: Env, db: Db, rubrics: RubricService) {
@@ -73,7 +80,14 @@ async function main(): Promise<void> {
   const logger = createLogger(env);
   const db = env.DATABASE_URL ? createDb(env.DATABASE_URL) : undefined;
 
-  const rubrics = db ? createRubricService(new PrismaRubricRepository(db)) : undefined;
+  const settingsRepo = db ? new PrismaSettingsRepository(db) : undefined;
+  // Çöp kutusunda kalma süresi site ayarlarından okunur (yoksa 3 ay); her çöpe atışta güncel değer alınır.
+  const rubrics =
+    db && settingsRepo
+      ? createRubricService(new PrismaRubricRepository(db), undefined, async () =>
+          trashMonthsOf(await settingsRepo.all(), DEFAULT_TRASH_MONTHS),
+        )
+      : undefined;
 
   const comparisonEndpoints =
     db && rubrics ? buildComparisonEndpoints(env, db, rubrics) : undefined;
@@ -94,9 +108,7 @@ async function main(): Promise<void> {
     db && users
       ? createCreditService({ credit: new PrismaCreditRepository(db), users })
       : undefined;
-  const settings = db
-    ? createSettingsService({ settings: new PrismaSettingsRepository(db) })
-    : undefined;
+  const settings = settingsRepo ? createSettingsService({ settings: settingsRepo }) : undefined;
   const usage =
     db && users
       ? createUsageService({ users, usage: new PrismaUsageRepository(db), credit })
@@ -122,10 +134,23 @@ async function main(): Promise<void> {
     logger.info({ port: env.PORT, version: VERSION }, 'Backend dinlemede');
   });
 
+  // Çöpte süresi dolan rubrikler açılışta ve her saat kalıcı silinmiş yapılır (satır silinmez, ADR 0016).
+  const stopPurge = rubrics
+    ? runEvery(
+        async () => {
+          const count = await rubrics.purgeExpired();
+          if (count > 0) logger.info({ count }, 'çöpte süresi dolan rubrikler kalıcı silindi');
+        },
+        PURGE_EVERY_MS,
+        (err) => logger.error({ err }, 'çöp temizliği başarısız oldu'),
+      )
+    : undefined;
+
   let closing = false;
   const shutdown = (signal: string) => {
     if (closing) return;
     closing = true;
+    stopPurge?.();
     logger.info({ signal }, 'kapatılıyor');
     const force = setTimeout(() => {
       logger.error('zorla kapatıldı (zaman aşımı)');

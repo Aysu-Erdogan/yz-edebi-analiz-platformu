@@ -12,6 +12,16 @@ export const BUTTON_TEXT = '#ffffff';
 export const HIGHLIGHT_TEXT = '#281a1c';
 /** WCAG AA, normal boy yazı. */
 export const MIN_CONTRAST = 4.5;
+/** Çöp kutusunda kalma süresi seçenekleri (ay). */
+export const TRASH_MONTH_CHOICES = ['1', '3', '6'] as const;
+
+/** Kayıtlı çöp süresi (ay); ayar yoksa ya da bozuksa `fallback`. */
+export function trashMonthsOf(settings: SiteSettings, fallback: number): number {
+  const stored = settings.copSuresiAy;
+  return (TRASH_MONTH_CHOICES as readonly (string | undefined)[]).includes(stored)
+    ? Number(stored)
+    : fallback;
+}
 
 // Metinler düz metindir: arayüz React ile basar (HTML yorumlanmaz). Satır sonu ve denetim karakteri yoktur.
 const noControl = (s: string) =>
@@ -46,6 +56,10 @@ const settingsSchema = z
     aciklama: text(300),
     dugmeRengi: color(BUTTON_TEXT, 'düğme rengi beyaz yazıyla'),
     vurguRengi: color(HIGHLIGHT_TEXT, 'vurgu rengi koyu yazıyla'),
+    copSuresiAy: z
+      .enum(TRASH_MONTH_CHOICES, 'Çöp süresi 1, 3 ya da 6 ay olabilir')
+      .nullable()
+      .optional(),
   })
   .refine((o) => Object.keys(o).length > 0, 'En az bir ayar gönderin');
 

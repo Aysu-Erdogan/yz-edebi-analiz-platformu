@@ -130,8 +130,9 @@ paths:
       description: |
         Şema ve ağırlık doğrulaması yapılır; geçersizse 400 `VALIDATION_ERROR` döner ve `error.details` hangi
         alanın neden hatalı olduğunu listeler (`{ path, message }`). Aynı tür ve sürüm ikinci kez yüklenemez (409).
-        Yüklenen rubrik taslaktır; etkinleştirilene kadar puanlamada kullanılmaz. Düzeltme ve silme ucu yoktur:
-        hata varsa yeni sürüm adıyla yüklenir. YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403.
+        Yüklenen rubrik taslaktır; etkinleştirilene kadar puanlamada kullanılmaz. Düzeltme ucu yoktur:
+        hata varsa yeni sürüm adıyla yüklenir (ya da rubrik çöpe atılır, bkz. `DELETE /admin/rubrics/{id}`).
+        Çöpteki ya da kalıcı silinmiş rubriğin tür+sürüm adı da doludur (409). YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403.
         Önbelleğe alınmaz.
       x-status: implemented
       operationId: importRubric
@@ -191,6 +192,103 @@ paths:
         '403':
           $ref: '#/components/responses/Error'
         '404':
+          $ref: '#/components/responses/Error'
+  /admin/rubrics/trash:
+    get:
+      tags: [Rubrik]
+      summary: Rubrik çöp kutusunu listele
+      description: |
+        Çöpteki rubrikler, kalıcı silinme anı yakın olan önce. Kalıcı silinmişler (`alive` false) listede yoktur.
+        YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz. ADR 0016.
+      x-status: implemented
+      operationId: listTrashedRubrics
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Çöpteki rubrikler
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Rubric' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /admin/rubrics/{id}:
+    delete:
+      tags: [Rubrik]
+      summary: Rubriği çöpe at (satır silinmez)
+      description: |
+        Rubrik çöp kutusuna taşınır ve herkese gizlenir; kalıcı silinme anı (`purgeAt`) o andaki çöp süresi
+        ayarına göre (1, 3 ya da 6 ay) hesaplanıp satıra yazılır. Süre dolunca sistem satırı kalıcı silinmiş
+        (`alive` false) yapar ama veritabanından silmez. ETKİN ya da bir değerlendirmede KULLANILMIŞ rubrik
+        atılamaz (409); zaten çöpteki de (409). Olmayan ya da kalıcı silinmiş rubrik 404. YALNIZCA YÖNETİCİ
+        (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz. ADR 0016.
+      x-status: implemented
+      operationId: trashRubric
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Çöpe atılan rubrik (`trashedAt` ve `purgeAt` dolu)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rubric' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /admin/rubrics/{id}/restore:
+    post:
+      tags: [Rubrik]
+      summary: Rubriği çöp kutusundan geri al
+      description: |
+        Çöpteki rubrik yeniden görünür olur (durumu ve içeriği değişmemiştir). Çöpte değilse 409; kalıcı silinmiş
+        ya da olmayan rubrik 404 (kalıcı silinmişi yalnızca koda müdahale geri getirir). YALNIZCA YÖNETİCİ
+        (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz. ADR 0016.
+      x-status: implemented
+      operationId: restoreRubric
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Geri alınan rubrik
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Rubric' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
           $ref: '#/components/responses/Error'
 
   /generations:
@@ -904,6 +1002,7 @@ paths:
                 aciklama: { type: string, nullable: true, maxLength: 300 }
                 dugmeRengi: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$', description: 'Beyaz yazıyla en az 4,5:1 kontrast' }
                 vurguRengi: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$', description: 'Koyu yazıyla (#281a1c) en az 4,5:1 kontrast' }
+                copSuresiAy: { type: string, nullable: true, enum: ['1', '3', '6'], description: 'Rubrik çöp kutusunda kalma süresi (ay); null varsayılana (3) döner' }
       responses:
         '200':
           description: Ayarların yeni hâli
@@ -984,6 +1083,7 @@ components:
         aciklama: { type: string, maxLength: 300 }
         dugmeRengi: { type: string, pattern: '^#[0-9a-f]{6}$' }
         vurguRengi: { type: string, pattern: '^#[0-9a-f]{6}$' }
+        copSuresiAy: { type: string, enum: ['1', '3', '6'], description: 'Rubrik çöp kutusunda kalma süresi (ay); yoksa 3 (ADR 0016)' }
     SuccessEnvelope:
       type: object
       required: [success, data]
@@ -1108,6 +1208,9 @@ components:
             id: { type: integer }
             status: { $ref: '#/components/schemas/RubricStatus' }
             usedAt: { type: [string, 'null'], format: date-time }
+            alive: { type: boolean, description: 'false = çöpte süresi dolup kalıcı silinmiş (herkese gizli; satır veritabanında kalır)' }
+            trashedAt: { type: [string, 'null'], format: date-time, description: 'Çöpe atıldığı an; çöpte değilse null' }
+            purgeAt: { type: [string, 'null'], format: date-time, description: 'Çöpteyken kalıcı silinme anı; çöpte değilse null' }
     GenerationRequest:
       type: object
       required: [modelIds, genres, themes]
