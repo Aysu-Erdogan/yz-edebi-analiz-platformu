@@ -1,12 +1,13 @@
 import { Link, Navigate } from 'react-router-dom';
 import { Marker } from '../components/Marker';
 import { PageHeader } from '../components/PageHeader';
+import { BatchJobs } from '../features/jobs/BatchJobs';
 import { RubricAdmin } from '../features/rubric/RubricAdmin';
 import { SiteSettingsForm } from '../features/settings/SiteSettingsForm';
 import { UsagePanel } from '../features/usage/UsagePanel';
 import { useAuth } from '../lib/auth';
 
-/** Yönetim sayfası: yalnızca yöneticiye açık. Kullanım özeti ve kredi, site ayarları, rubrik yükleme; toplu iş sonraki dilimde. */
+/** Yönetim sayfası: yalnızca yöneticiye açık. Kullanım özeti ve kredi, site ayarları, rubrik yükleme, toplu üretim. */
 export function Admin() {
   const { user } = useAuth();
 
@@ -38,6 +39,7 @@ export function Admin() {
       <UsagePanel />
       <SiteSettingsForm />
       <RubricAdmin />
+      <BatchJobs />
     </div>
   );
 }

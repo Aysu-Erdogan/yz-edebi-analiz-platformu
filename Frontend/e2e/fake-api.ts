@@ -2,6 +2,7 @@ import { expect, test as base } from '@playwright/test';
 import { ADMIN_USER, MEMBER_USER } from '../src/test/accounts';
 import { report } from '../src/test/analytics-fixture';
 import { threeItems } from '../src/test/compare-fixture';
+import { jobOptions } from '../src/test/job-fixture';
 import { texts } from '../src/test/library-fixture';
 import type { ComparisonResult } from '../src/features/compare/data';
 import { rubrics } from '../src/test/rubric-fixture';
@@ -85,6 +86,9 @@ const defaults = (): Record<string, Reply> => ({
   'GET /rubrics': { data: rubrics },
   // Rubrik çöp kutusu (ADR 0016): varsayılan boş.
   'GET /admin/rubrics/trash': { data: [] },
+  // Toplu üretim kartı (ADR 0017): seçenekler hazır, hiç iş yok.
+  'GET /admin/jobs/options': { data: jobOptions },
+  'GET /admin/jobs': { data: [] },
   'GET /analytics/stats': { data: report },
   'GET /texts': { data: texts },
   'POST /comparisons': { data: threeItems },

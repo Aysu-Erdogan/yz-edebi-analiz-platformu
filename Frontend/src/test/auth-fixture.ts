@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import type { AuthUser } from '../lib/auth';
 import { envelope } from './analytics-fixture';
 import { ADMIN_USER, MEMBER_USER, PASSWORD } from './accounts';
+import { jobOptions } from './job-fixture';
 
 export { ADMIN_USER, MEMBER_USER, PASSWORD };
 
@@ -39,7 +40,12 @@ export function stubAuth(
       session = null;
       return Promise.resolve(envelope({}));
     }
-    return Promise.resolve(options.rest?.(url, init) ?? envelope(HEALTH));
+    const reply = options.rest?.(url, init);
+    if (reply) return Promise.resolve(reply);
+    // Yönetim sayfası toplu iş kartını da okur (dilim 4B-2); testin konusu değilse boş liste yeter.
+    if (url.endsWith('/admin/jobs')) return Promise.resolve(envelope([]));
+    if (url.endsWith('/admin/jobs/options')) return Promise.resolve(envelope(jobOptions));
+    return Promise.resolve(envelope(HEALTH));
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;

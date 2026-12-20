@@ -1,11 +1,11 @@
 import { GENRES } from '../domain/rubric.js';
 import { AppError } from '../lib/errors.js';
-import { PROVIDER_IDS } from '../providers/provider.js';
 import type { ProviderRegistry } from '../providers/registry.js';
 import type { GenerationRepository } from '../repositories/generation.repository.js';
 import type { JobRepository, StoredJob } from '../repositories/job.repository.js';
 import type { ProviderModelRepository } from '../repositories/provider-model.repository.js';
 import { planGeneration, summarizePlans, type LaneSummary } from './batch-plan.js';
+import { WRITER_PROVIDERS } from './generation-preview.service.js';
 import { GENERATE_BATCH, prepareGenerateBatch } from './generate-batch.js';
 import type { PromptTemplateService } from './prompt-template.service.js';
 
@@ -60,6 +60,8 @@ export interface JobServiceDeps {
 }
 
 const toPublic = ({ payload: _payload, ...job }: StoredJob): PublicJob => job;
+const isWriter = (provider: string): boolean =>
+  (WRITER_PROVIDERS as readonly string[]).includes(provider);
 
 /**
  * Yöneticinin panelden başlattığı toplu işler. Terminaldeki "önce plan, sonra onay, bütçe zorunlu" akışının aynısı:
@@ -83,6 +85,13 @@ export function createJobService(deps: JobServiceDeps): JobService {
     if (unusable.length > 0) {
       throw AppError.validation(
         `Kullanılamayan model kimlikleri (yok ya da kapalı): ${unusable.join(', ')}`,
+      );
+    }
+    // Hakem yazar olamaz: kendi yazdığı metni puanlardı (ADR 0011). Karşılaştır ve Yazdır da aynı listeyi kullanır.
+    const judges = prepared.modelIds.filter((id) => !isWriter(byId.get(id)!.provider));
+    if (judges.length > 0) {
+      throw AppError.validation(
+        `Yazar olamayan model kimlikleri (hakem ya da deneme sağlayıcısı): ${judges.join(', ')}`,
       );
     }
     const chosen = prepared.modelIds.map((id) => byId.get(id)!);
@@ -130,7 +139,7 @@ export function createJobService(deps: JobServiceDeps): JobService {
     async options() {
       const models = (
         await Promise.all(
-          PROVIDER_IDS.map((provider) => deps.models.findActiveByProvider(provider)),
+          WRITER_PROVIDERS.map((provider) => deps.models.findActiveByProvider(provider)),
         )
       ).flat();
       return {

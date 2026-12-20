@@ -11,6 +11,7 @@ import { ADMIN_USER, MEMBER_USER, unauthorized } from './test/auth-fixture';
 import { threeItems } from './test/compare-fixture';
 import { detail, texts } from './test/library-fixture';
 // Tam rubrik (düzeyleriyle): Rubrik sayfası bunu okur, Analiz sayfası yalnızca kriter adlarını.
+import { jobOptions } from './test/job-fixture';
 import { rubrics } from './test/rubric-fixture';
 import { emptyUsage, usageSummary } from './test/usage-fixture';
 
@@ -35,6 +36,9 @@ function stubApi(mode: Mode = 'ok', over: Record<string, () => Response> = {}) {
         return Promise.resolve(envelope(threeItems));
       if (url.includes('/analytics/stats')) return Promise.resolve(envelope(report));
       if (url.endsWith('/admin/rubrics/trash')) return Promise.resolve(envelope([])); // çöp kutusu boş
+      // Toplu üretim kartı (dilim 4B-2): seçenekler hazır, hiç iş yok.
+      if (url.endsWith('/admin/jobs/options')) return Promise.resolve(envelope(jobOptions));
+      if (url.endsWith('/admin/jobs')) return Promise.resolve(envelope([]));
       if (url.includes('/rubrics')) return Promise.resolve(envelope(rubrics));
       if (/\/texts\/\d+/.test(url)) return Promise.resolve(envelope(detail()));
       if (url.includes('/texts')) return Promise.resolve(envelope(texts));

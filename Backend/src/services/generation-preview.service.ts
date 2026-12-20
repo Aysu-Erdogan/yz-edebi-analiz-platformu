@@ -18,7 +18,7 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 export const PREVIEW_MAX_COST_USD = 0.25;
 
 // Hakem sağlayıcısı (deepseek) bilerek yok: yazarlar yalnızca yazar, hakem yalnızca hakem (ADR 0011).
-const WRITER_PROVIDERS = ['anthropic', 'openai', 'google'] as const;
+export const WRITER_PROVIDERS = ['anthropic', 'openai', 'google'] as const;
 
 const requestSchema = z.strictObject({
   genre: z.enum(GENRES),
