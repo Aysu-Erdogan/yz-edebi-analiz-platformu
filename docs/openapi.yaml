@@ -953,7 +953,7 @@ paths:
       tags: [Yönetim]
       summary: Toplu üretim formu için seçenekler
       description: |
-        Türler ve açık modeller. Her modelde fiyatı olup olmadığı (`priced`) ve sağlayıcının API anahtarının tanımlı
+        Türler ve açık yazar modelleri (anthropic, openai, google; hakem DeepSeek listelenmez, ADR 0011). Her modelde fiyatı olup olmadığı (`priced`) ve sağlayıcının API anahtarının tanımlı
         olup olmadığı (`available`) bulunur; ikisi de olmadan o model işe alınamaz. YALNIZCA YÖNETİCİ (`cookieAuth`):
         girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
       x-status: implemented

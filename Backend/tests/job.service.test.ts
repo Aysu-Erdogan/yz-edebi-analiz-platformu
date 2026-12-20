@@ -128,6 +128,14 @@ describe('yönetici toplu üretim planı', () => {
       status: 400,
     });
   });
+
+  it('hakem (DeepSeek) yazar olarak verilemez: plan ve başlatma 400 verir, iş eklenmez (ADR 0011)', async () => {
+    const { service, jobs } = setup({ models: [model(1, 'anthropic'), model(3, 'deepseek')] });
+    const withJudge = { ...input, modelIds: [1, 3] };
+    await expect(service.planGenerate(withJudge)).rejects.toMatchObject({ status: 400 });
+    await expect(service.startGenerate(withJudge)).rejects.toMatchObject({ status: 400 });
+    expect(jobs.rows).toHaveLength(0);
+  });
 });
 
 describe('yönetici toplu üretim başlatma', () => {
@@ -179,6 +187,12 @@ describe('yönetici iş listesi ve seçenekler', () => {
     expect(list[0]).not.toHaveProperty('payload');
     expect((await service.get(1)).total).toBe(3);
     await expect(service.get(99)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('seçenekler yalnızca yazar modellerini sunar: hakem (DeepSeek) listelenmez (ADR 0011)', async () => {
+    const { service } = setup({ models: [model(1, 'anthropic'), model(3, 'deepseek')] });
+    const { models } = await service.options();
+    expect(models.map((m) => m.provider)).toEqual(['anthropic']);
   });
 
   it('seçenekler: türler ve açık modeller; fiyatı ve sağlayıcı anahtarı durumu işaretli', async () => {
