@@ -1,7 +1,7 @@
 import { ZodError } from 'zod';
 import { estimateCostUsd } from '../domain/model-params.js';
 import { judgeVars } from '../domain/judge.js';
-import { generationVars, renderPrompt } from '../domain/prompt.js';
+import { renderPrompt } from '../domain/prompt.js';
 import { GENRES, type Genre } from '../domain/rubric.js';
 import { AppError } from '../lib/errors.js';
 import { estimateTokens } from '../providers/provider.js';
@@ -14,6 +14,12 @@ import type {
   ProviderModelRecord,
   ProviderModelRepository,
 } from '../repositories/provider-model.repository.js';
+import {
+  DEFAULT_MAX_TOKENS,
+  planGeneration,
+  summarizePlans,
+  type ModelPlan,
+} from './batch-plan.js';
 import {
   EVALUATE_BATCH,
   createEvaluateBatchHandler,
@@ -184,65 +190,25 @@ export interface BatchCliDeps {
 
 /** Kaba giriş tokeni tahmini karakter/4'tür; Türkçede sağlayıcılar daha çok tokene böler (hakem smoke: Claude yaklaşık 2 kat), güvenlik payı. */
 const INPUT_TOKEN_FACTOR = 2.5;
-const DEFAULT_MAX_TOKENS = 4096;
-
-interface ModelPlan {
-  model: ProviderModelRecord;
-  items: number;
-  /** En kötü durum toplamı (dolar): bu modelin tüm öğeleri, çıktı maxTokens kadar olsaydı. Fiyat yoksa boş. */
-  worstUsd: number | null;
-  /** Geçmiş başarılı çağrıların ortalaması; geçmiş yoksa boş. */
-  history?: { avgLatencyMs: number; avgCostUsd: number | null };
-}
 
 /** Planı satırlara döker. Şeritler (sağlayıcılar) paralel çalışır: toplam süreyi en yavaş şerit belirler. */
 function planLines(plans: ModelPlan[], maxCostUsd?: number): string[] {
-  const lanes = new Map<string, ModelPlan[]>();
-  for (const plan of plans) {
-    lanes.set(plan.model.provider, [...(lanes.get(plan.model.provider) ?? []), plan]);
-  }
-
-  const lines: string[] = [];
-  const laneDurations: (number | null)[] = [];
-  for (const [provider, lane] of lanes) {
-    const items = lane.reduce((sum, p) => sum + p.items, 0);
-    const names = lane.map((p) => `${p.model.modelId}: ${p.items}`).join(', ');
-    const known = lane.every((p) => p.history !== undefined);
-    const duration = known
-      ? lane.reduce((sum, p) => sum + p.items * p.history!.avgLatencyMs, 0)
-      : null;
-    laneDurations.push(duration);
-    let detail = 'geçmiş yok';
-    if (known) {
-      const avgLatency = duration! / Math.max(items, 1);
-      const costs = lane.map((p) => p.history!.avgCostUsd);
-      const avgCost = costs.every((c) => c !== null)
-        ? lane.reduce((sum, p) => sum + p.items * p.history!.avgCostUsd!, 0) / Math.max(items, 1)
-        : null;
-      detail =
-        `geçmiş: ortalama ${(avgLatency / 1000).toFixed(1)} sn/öğe` +
-        (avgCost === null ? '' : `, ≈ $${avgCost.toFixed(4)}/öğe`) +
-        ` → ≈ ${formatDuration(duration!)}`;
-    }
-    lines.push(`  Şerit ${provider}: ${items} öğe (${names}); ${detail}`);
-  }
-
-  const longest = laneDurations.every((d) => d !== null)
-    ? Math.max(...(laneDurations as number[]))
-    : null;
-  const expected = plans.every(
-    (p) => p.history?.avgCostUsd !== undefined && p.history.avgCostUsd !== null,
-  )
-    ? plans.reduce((sum, p) => sum + p.items * p.history!.avgCostUsd!, 0)
-    : null;
-  const worst = plans.every((p) => p.worstUsd !== null)
-    ? plans.reduce((sum, p) => sum + p.worstUsd!, 0)
-    : null;
-
+  const summary = summarizePlans(plans);
+  const lines = summary.lanes.map((lane) => {
+    const names = lane.models.map((m) => `${m.modelId}: ${m.items}`).join(', ');
+    const detail =
+      lane.durationMs === null
+        ? 'geçmiş yok'
+        : `geçmiş: ortalama ${(lane.avgLatencyMs! / 1000).toFixed(1)} sn/öğe` +
+          (lane.avgCostUsd === null ? '' : `, ≈ $${lane.avgCostUsd.toFixed(4)}/öğe`) +
+          ` → ≈ ${formatDuration(lane.durationMs)}`;
+    return `  Şerit ${lane.provider}: ${lane.items} öğe (${names}); ${detail}`;
+  });
+  const { durationMs, expectedUsd, worstUsd } = summary;
   lines.push(
-    `  Tahmini toplam süre: ${longest === null ? 'bilinmiyor (geçmiş veri yok)' : `${formatDuration(longest)} (şeritler paralel, en yavaş şerit belirler)`}`,
-    `  Beklenen maliyet: ${expected === null ? 'bilinmiyor (geçmiş veri yok ya da fiyat bilgisi eksik)' : `$${expected.toFixed(4)} (geçmiş ortalamalardan)`}`,
-    `  En kötü durum üst sınırı: ${worst === null ? 'bilinmiyor (fiyat bilgisi olmayan model var)' : `$${worst.toFixed(4)} (her çağrının çıktısı maxTokens kadar olsaydı; gerçekte çok daha düşük olur)`}`,
+    `  Tahmini toplam süre: ${durationMs === null ? 'bilinmiyor (geçmiş veri yok)' : `${formatDuration(durationMs)} (şeritler paralel, en yavaş şerit belirler)`}`,
+    `  Beklenen maliyet: ${expectedUsd === null ? 'bilinmiyor (geçmiş veri yok ya da fiyat bilgisi eksik)' : `$${expectedUsd.toFixed(4)} (geçmiş ortalamalardan)`}`,
+    `  En kötü durum üst sınırı: ${worstUsd === null ? 'bilinmiyor (fiyat bilgisi olmayan model var)' : `$${worstUsd.toFixed(4)} (her çağrının çıktısı maxTokens kadar olsaydı; gerçekte çok daha düşük olur)`}`,
   );
   if (maxCostUsd !== undefined) {
     lines.push(`  Bütçe sınırı: $${maxCostUsd} (çalışırken uygulanır, dolunca iş durur)`);
@@ -430,38 +396,7 @@ async function commandUret(
     ...(maxCostUsd !== undefined && { maxCostUsd }),
   });
 
-  const usage = new Map(
-    (await deps.generations.usageByModel(models.map((m) => m.id))).map((u) => [
-      u.providerModelId,
-      u,
-    ]),
-  );
-  const plans: ModelPlan[] = models.map((model) => {
-    const price = model.params.priceUsdPerMillion;
-    const maxTokens = model.params.maxTokens ?? DEFAULT_MAX_TOKENS;
-    const perReplicate = prepared.topics.map((t) =>
-      estimateCostUsd(
-        estimateTokens(renderPrompt(prepared.template.body, generationVars(t.genre, t.theme))),
-        maxTokens,
-        price,
-      ),
-    );
-    const history = usage.get(model.id);
-    return {
-      model,
-      items: prepared.topics.length * replicates,
-      worstUsd: perReplicate.some((c) => c === undefined)
-        ? null
-        : perReplicate.reduce<number>((sum, c) => sum + c!, 0) * replicates,
-      ...(history && {
-        history: {
-          avgLatencyMs: history.avgLatencyMs,
-          avgCostUsd:
-            estimateCostUsd(history.avgInputTokens, history.avgOutputTokens, price) ?? null,
-        },
-      }),
-    };
-  });
+  const plans = await planGeneration(deps.generations, prepared, models);
 
   log('Plan: toplu üretim (generate_batch), gerçek çağrı yapılmadı');
   log(
