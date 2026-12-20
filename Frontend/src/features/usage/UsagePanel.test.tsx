@@ -22,8 +22,9 @@ function renderAdmin() {
   );
 }
 
+// Yönetim sayfası rubrik listesini de okur (F4B dilim 4A); bu testlerin konusu değil, boş liste yeter.
 const usageReply = (reply: () => Response) => (url: string) =>
-  url.endsWith('/admin/usage') ? reply() : undefined;
+  url.endsWith('/admin/usage') ? reply() : url.endsWith('/rubrics') ? envelope([]) : undefined;
 
 describe('yönetim paneli: kullanım defteri özeti (F4B dilim 2A)', () => {
   it('toplam, kullanıcı tablosu ve tür, model, gün dağılımları görünür', async () => {
@@ -116,6 +117,7 @@ function stubCredit(reply: (body: unknown) => Response = () => envelope({ balanc
     signedIn: ADMIN_USER,
     rest: (url, init) => {
       if (url.endsWith('/admin/usage')) return envelope(usageSummary);
+      if (url.endsWith('/rubrics')) return envelope([]);
       if (init?.method === 'POST' && CREDIT_URL.test(url)) {
         const body = JSON.parse(String(init.body)) as unknown;
         posts.push({ url, body });

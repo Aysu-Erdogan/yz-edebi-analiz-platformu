@@ -201,7 +201,8 @@ interface LLMProvider {
 |---|---|---|
 | GET | `/api/v1/health` | Sağlık + sürüm + DB durumu |
 | GET | `/api/v1/models` | Yapılandırılmış modeller |
-| GET/POST | `/api/v1/rubrics`, `/rubrics/:id`, `/rubrics/import`, `/rubrics/:id/activate` | Rubrik yönetimi |
+| GET | `/api/v1/rubrics`, `/rubrics/:id` | Rubrik okuma |
+| POST | `/api/v1/admin/rubrics`, `/admin/rubrics/:id/activate` | Rubrik yükleme ve etkinleştirme (yönetici) |
 | POST | `/api/v1/generations` | Üretim işi oluştur (modeller × türler × temalar × tekrar) |
 | GET | `/api/v1/generations`, `/generations/:id` | Listele / ayrıntı |
 | POST/GET | `/api/v1/texts` | Elle metin ekle / listele |
@@ -459,7 +460,7 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 **Dilim 4 — Toplu işler ve rubrik yükleme** (F4'ten taşındı)
 - [ ] İş uçları (plan, başlat, durum) yönetici girişiyle; çalışma yeri kararı açık: işçi sunucu içinde mi, komut satırında mı. Komut satırındaki "önce plan, sonra onay, bütçe zorunlu" akışı panele taşınır.
 - [ ] Toplu üretimde ilerleme çubuğu ve iş durumu (T32).
-- [ ] Rubrik yükleme ve etkinleştirme (yazma uçları, `requireAdmin`).
+- [x] Rubrik yükleme ve etkinleştirme (yazma uçları, `requireAdmin`). _(Yapıldı, 20 Ara 2026, dilim 4A: `POST /admin/rubrics` (taslak olarak yükler; hatalı alanları `details` ile listeler, aynı tür+sürüm 409) ve `POST /admin/rubrics/:id/activate` (önceki etkin arşivlenir, arşivdeki geri alınabilir); girişsiz 401, kullanıcı 403. `/yonetim`'de "Rubrik yükleme" kartı: yapıştırma kutusu, rubrik listesi, iki adımlı sayfa içi etkinleştirme onayı. Kapsam dışı: taslağı düzenleme/silme (yeni sürüm adıyla yüklenir), eski sonuçları yeniden puanlama (ücretli, `batch puanla`). Testler: `rubrics.routes.test.ts`, `RubricAdmin.test.tsx`, `e2e/rubric-admin.spec.ts`.)_
 
 **Belgeler:** ADR 0014 (roller, kullanım defteri ve kredi), ADR 0013 rol güncellemesi, OpenAPI, ER şeması, README (hesap komutu), rapordaki sınırlılık bölümü.
 

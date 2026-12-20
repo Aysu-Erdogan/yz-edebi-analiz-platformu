@@ -131,6 +131,7 @@ function adminStub(
     signedIn: ADMIN_USER,
     rest: (url, init) => {
       if (url.endsWith('/admin/usage')) return envelope(emptyUsage);
+      if (url.endsWith('/rubrics')) return envelope([]); // yönetim sayfası rubrik listesini de okur (dilim 4A)
       if (settingsUrl.test(url)) return envelope({ settings: stored });
       if (url.endsWith('/admin/settings')) {
         const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
@@ -280,9 +281,11 @@ describe('yönetim paneli: site ayarları formu', () => {
       rest: (url) =>
         url.endsWith('/admin/usage')
           ? envelope(emptyUsage)
-          : settingsUrl.test(url)
-            ? serverError()
-            : undefined,
+          : url.endsWith('/rubrics')
+            ? envelope([])
+            : settingsUrl.test(url)
+              ? serverError()
+              : undefined,
     });
     renderAt('/yonetim');
     expect(await screen.findByText(/Site ayarları alınamadı/)).toBeInTheDocument();

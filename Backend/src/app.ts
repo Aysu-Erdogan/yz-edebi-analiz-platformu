@@ -119,7 +119,7 @@ export function createApp({
   if (auth && usage) api.use(createAdminUsageRouter(auth, usage));
   if (auth && credit) api.use(createAdminCreditRouter(auth, credit));
   if (auth && settings) api.use(createSettingsRouter(auth, settings));
-  if (rubrics) api.use(createRubricsRouter(rubrics));
+  if (rubrics) api.use(createRubricsRouter(rubrics, auth));
   if (exports) api.use(createAnalyticsRouter(exports));
   // `credit` yukarıda zorunlu kılındı: bu iki uç tanımlıysa kredi de vardır.
   if (comparisons) api.use(createComparisonsRouter(comparisons, credit!, usage));

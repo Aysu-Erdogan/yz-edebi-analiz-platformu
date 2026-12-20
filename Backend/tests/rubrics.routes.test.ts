@@ -1,6 +1,7 @@
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createRubricService, type RubricService } from '../src/services/rubric.service.js';
+import { authFixture } from './auth-helpers.js';
 import { sampleRubric } from './contracts/rubric-repository.contract.js';
 import { InMemoryRubricRepository } from './fakes/in-memory-rubric.repository.js';
 import { buildTestApp } from './helpers.js';
@@ -71,12 +72,115 @@ describe('rubrik okuma uçları', () => {
     }
   });
 
-  it('yazma uçları (içe aktarma, etkinleştirme) giriş sistemi gelene kadar AÇIK DEĞİL (F4)', async () => {
+  it('giriş servisi verilmezse yazma uçları bağlanmaz (404): yöneticisiz yazma yolu yok', async () => {
     const saved = await service.importRubric(sampleRubric());
-    expect((await request(app).post('/api/v1/rubrics/import').send(sampleRubric())).status).toBe(
+    expect((await request(app).post('/api/v1/admin/rubrics').send(sampleRubric())).status).toBe(
       404,
     );
-    expect((await request(app).post(`/api/v1/rubrics/${saved.id}/activate`)).status).toBe(404);
+    expect((await request(app).post(`/api/v1/admin/rubrics/${saved.id}/activate`)).status).toBe(
+      404,
+    );
     expect((await service.getRubric(saved.id)).status).toBe('draft'); // değişmedi
+  });
+});
+
+describe('rubrik yazma uçları (yönetici)', () => {
+  let fx: Awaited<ReturnType<typeof authFixture>>;
+  beforeAll(async () => {
+    fx = await authFixture();
+  });
+
+  let service: RubricService;
+  let app: ReturnType<typeof buildTestApp>;
+  beforeEach(() => {
+    service = createRubricService(new InMemoryRubricRepository());
+    app = buildTestApp({ auth: fx.auth, rubrics: service });
+  });
+
+  const post = (path: string, cookie: string | null, body?: unknown) => {
+    const req = request(app).post(`/api/v1${path}`);
+    return (cookie ? req.set('Cookie', cookie) : req).send(body as object);
+  };
+
+  it('girişsiz 401, kullanıcı 403 alır; hiçbir şey kaydedilmez ya da etkinleşmez', async () => {
+    const saved = await service.importRubric(sampleRubric('siir', '1.0'));
+    for (const [path, body] of [
+      ['/admin/rubrics', sampleRubric('hikaye')],
+      [`/admin/rubrics/${saved.id}/activate`, undefined],
+    ] as const) {
+      expect((await post(path, null, body)).status, path).toBe(401);
+      expect((await post(path, fx.memberCookie, body)).status, path).toBe(403);
+    }
+    expect((await service.listRubrics()).map((r) => r.version)).toEqual(['1.0']);
+    expect((await service.getRubric(saved.id)).status).toBe('draft');
+  });
+
+  it('yönetici rubriği taslak olarak yükler; herkese açık listede görünür', async () => {
+    const res = await post('/admin/rubrics', fx.adminCookie, sampleRubric('deneme', '2.0'));
+    expect(res.status).toBe(201);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.data).toMatchObject({ genre: 'deneme', version: '2.0', status: 'draft' });
+
+    const list = await request(app).get('/api/v1/rubrics?genre=deneme');
+    expect(list.body.data.map((r: { id: number }) => r.id)).toEqual([res.body.data.id]);
+  });
+
+  it('geçersiz rubrik 400 alır ve hangi alanın neden hatalı olduğunu söyler; hiçbir şey kaydedilmez', async () => {
+    const heavy = sampleRubric();
+    heavy.criteria[0]!.weight = 0.9; // toplam 1,4
+    const res = await post('/admin/rubrics', fx.adminCookie, heavy);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.details).toEqual([
+      { path: 'criteria', message: expect.stringContaining('Ağırlıkların toplamı 1 olmalı') },
+    ]);
+
+    for (const body of [{}, [], { ...sampleRubric(), genre: 'şiir' }]) {
+      expect((await post('/admin/rubrics', fx.adminCookie, body)).status).toBe(400);
+    }
+    expect(await service.listRubrics()).toEqual([]);
+  });
+
+  it('bozuk JSON 400 alır', async () => {
+    const res = await request(app)
+      .post('/api/v1/admin/rubrics')
+      .set('Cookie', fx.adminCookie)
+      .set('Content-Type', 'application/json')
+      .send('{bozuk');
+    expect(res.status).toBe(400);
+  });
+
+  it('aynı tür ve sürüm ikinci kez yüklenemez (409)', async () => {
+    expect((await post('/admin/rubrics', fx.adminCookie, sampleRubric())).status).toBe(201);
+    const again = await post('/admin/rubrics', fx.adminCookie, sampleRubric());
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('CONFLICT');
+    expect(await service.listRubrics()).toHaveLength(1);
+  });
+
+  it('etkinleştirme: rubrik etkin olur, aynı türdeki önceki etkin rubrik arşivlenir (T04)', async () => {
+    const first = await service.importRubric(sampleRubric('siir', '1.0'));
+    const second = await service.importRubric(sampleRubric('siir', '2.0'));
+    await service.activateRubric(first.id);
+
+    const res = await post(`/admin/rubrics/${second.id}/activate`, fx.adminCookie);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.data).toMatchObject({ id: second.id, status: 'active' });
+    expect((await service.getRubric(first.id)).status).toBe('archived');
+
+    // Geri alma: arşivdeki rubrik yeniden etkinleştirilebilir, o zaman diğeri arşive gider.
+    expect((await post(`/admin/rubrics/${first.id}/activate`, fx.adminCookie)).status).toBe(200);
+    expect((await service.getRubric(first.id)).status).toBe('active');
+    expect((await service.getRubric(second.id)).status).toBe('archived');
+  });
+
+  it('olmayan rubrik 404, geçersiz kimlik 400 alır', async () => {
+    const missing = await post('/admin/rubrics/999/activate', fx.adminCookie);
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('NOT_FOUND');
+    for (const id of ['abc', '0', '-1', '1.5']) {
+      expect((await post(`/admin/rubrics/${id}/activate`, fx.adminCookie)).status, id).toBe(400);
+    }
   });
 });
