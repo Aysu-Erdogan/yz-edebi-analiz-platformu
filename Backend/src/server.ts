@@ -3,8 +3,10 @@ import { createApp } from './app.js';
 import { EnvError, loadEnv, type Env } from './config/env.js';
 import { createLogger } from './lib/logger.js';
 import { createDb, pingDb, type Db } from './lib/prisma.js';
-import { createProviderRegistry } from './providers/registry.js';
+import { createProviderRegistry, type ProviderRegistry } from './providers/registry.js';
 import { PrismaCreditRepository } from './repositories/prisma-credit.repository.js';
+import { PrismaGenerationRepository } from './repositories/prisma-generation.repository.js';
+import { PrismaJobRepository } from './repositories/prisma-job.repository.js';
 import { PrismaSettingsRepository } from './repositories/prisma-settings.repository.js';
 import { PrismaEvaluationRepository } from './repositories/prisma-evaluation.repository.js';
 import { PrismaExportRepository } from './repositories/prisma-export.repository.js';
@@ -21,6 +23,10 @@ import { createCreditService } from './services/credit.service.js';
 import { createSettingsService } from './services/settings.service.js';
 import { createEvaluationService } from './services/evaluation.service.js';
 import { createGenerationPreviewService } from './services/generation-preview.service.js';
+import { createGenerationService } from './services/generation.service.js';
+import { GENERATE_BATCH, createGenerateBatchHandler } from './services/generate-batch.js';
+import { createJobRunner } from './services/job-runner.js';
+import { createJobService } from './services/job.service.js';
 import { createPromptTemplateService } from './services/prompt-template.service.js';
 import {
   createRubricService,
@@ -34,16 +40,53 @@ import { runEvery } from './lib/run-every.js';
 const VERSION = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 const PURGE_EVERY_MS = 60 * 60 * 1000;
+const JOB_POLL_MS = 2000;
 
-/** Karşılaştır sayfasının ucları: sağlayıcılar (anahtarlar süreç ortamından) ve kayıt defterleri. */
-function buildComparisonEndpoints(env: Env, db: Db, rubrics: RubricService) {
-  const models = new PrismaProviderModelRepository(db);
-  const providers = createProviderRegistry({
+/** Sağlayıcılar (anahtarlar süreç ortamından): Karşılaştır, Yazdır ve toplu işler aynı kaydı kullanır. */
+function buildProviders(env: Env): ProviderRegistry {
+  return createProviderRegistry({
     anthropicKey: env.ANTHROPIC_API_KEY,
     googleKey: env.GEMINI_API_KEY,
     openaiKey: env.OPENAI_API_KEY,
     deepseekKey: env.DEEPSEEK_API_KEY,
   });
+}
+
+/**
+ * Yönetici paneli toplu işleri: iş servisi (plan, başlat, durum) ve kuyruğu çalıştıran işçi.
+ * İşçi sunucuyla açılıp kapanır (ADR 0017); yalnızca üretim işini işler, puanlama komut satırında kalır.
+ */
+function buildJobEndpoints(db: Db, providers: ProviderRegistry, onError: (err: unknown) => void) {
+  const jobs = new PrismaJobRepository(db);
+  const models = new PrismaProviderModelRepository(db);
+  const generations = new PrismaGenerationRepository(db);
+  const templates = createPromptTemplateService(new PrismaPromptTemplateRepository(db));
+  const generation = createGenerationService({ models, generations, templates, providers });
+  const worker = createJobRunner({
+    jobs,
+    handlers: {
+      [GENERATE_BATCH]: createGenerateBatchHandler({
+        generation,
+        generations,
+        models,
+        templates,
+        providers,
+      }),
+    },
+    pollMs: JOB_POLL_MS,
+    onError,
+  });
+  return { service: createJobService({ jobs, templates, models, generations, providers }), worker };
+}
+
+/** Karşılaştır sayfasının ucları: kayıt defterleri ve ortak sağlayıcılar. */
+function buildComparisonEndpoints(
+  env: Env,
+  db: Db,
+  rubrics: RubricService,
+  providers: ProviderRegistry,
+) {
+  const models = new PrismaProviderModelRepository(db);
   const templates = createPromptTemplateService(new PrismaPromptTemplateRepository(db));
   const comparisons = createComparisonService({
     texts: new PrismaTextRepository(db),
@@ -89,8 +132,15 @@ async function main(): Promise<void> {
         )
       : undefined;
 
+  const providers = db ? buildProviders(env) : undefined;
   const comparisonEndpoints =
-    db && rubrics ? buildComparisonEndpoints(env, db, rubrics) : undefined;
+    db && rubrics && providers ? buildComparisonEndpoints(env, db, rubrics, providers) : undefined;
+  const jobEndpoints =
+    db && providers
+      ? buildJobEndpoints(db, providers, (err) =>
+          logger.error({ err }, 'iş işçisi hata verdi, yeniden denenecek'),
+        )
+      : undefined;
 
   if (db && !env.SESSION_SECRET) {
     logger.warn(
@@ -128,11 +178,18 @@ async function main(): Promise<void> {
     usage,
     credit,
     settings,
+    jobs: jobEndpoints?.service,
   });
 
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, version: VERSION }, 'Backend dinlemede');
   });
+
+  // Kuyruktaki toplu üretim işlerini sunucu içinde çalıştırır; yarım kalanı açılışta geri alır (ADR 0017).
+  if (jobEndpoints) {
+    void jobEndpoints.worker.start();
+    logger.info('toplu iş işçisi başladı (sunucu içinde)');
+  }
 
   // Çöpte süresi dolan rubrikler açılışta ve her saat kalıcı silinmiş yapılır (satır silinmez, ADR 0016).
   const stopPurge = rubrics
@@ -151,6 +208,8 @@ async function main(): Promise<void> {
     if (closing) return;
     closing = true;
     stopPurge?.();
+    // Çalışan öğe bitirilir, iş bekleyene döner (kaldığı yerden devam eder); zaman aşımında süreç zorla kapanır.
+    const workerStopped = jobEndpoints?.worker.stop();
     logger.info({ signal }, 'kapatılıyor');
     const force = setTimeout(() => {
       logger.error('zorla kapatıldı (zaman aşımı)');
@@ -160,6 +219,7 @@ async function main(): Promise<void> {
 
     server.close(async () => {
       try {
+        await workerStopped;
         await db?.$disconnect();
       } finally {
         process.exit(0);

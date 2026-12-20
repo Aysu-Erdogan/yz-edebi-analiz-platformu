@@ -40,6 +40,8 @@ export interface JobRunnerOptions {
   handlers: Record<string, JobHandler>;
   /** İş yokken yoklama aralığı (ms). */
   pollMs?: number;
+  /** `start` döngüsünde yakalanan hata (örn. geçici veritabanı kopması): döngü ölmez, bildirilir ve sonraki turda yeniden denenir. */
+  onError?: (error: unknown) => void;
 }
 
 const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
@@ -57,9 +59,14 @@ const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
 
 /**
  * DB tabanlı iş kuyruğunun işçisi. Tek işçi için tasarlandı (bkz. `JobRepository`): aynı anda iki işçi
- * çalıştırılmaz. Dışa açık uç (iş başlat, ilerlemeyi gör) F4'te yönetici girişiyle gelir.
+ * çalıştırılmaz: sunucu açıkken terminalden iş çalıştırmayın (ADR 0017).
  */
-export function createJobRunner({ jobs, handlers, pollMs = 1000 }: JobRunnerOptions): JobRunner {
+export function createJobRunner({
+  jobs,
+  handlers,
+  pollMs = 1000,
+  onError,
+}: JobRunnerOptions): JobRunner {
   const types = Object.keys(handlers);
   const stopping = new AbortController();
   let loop: Promise<void> | undefined;
@@ -98,9 +105,19 @@ export function createJobRunner({ jobs, handlers, pollMs = 1000 }: JobRunnerOpti
     },
     start() {
       loop = (async () => {
-        await jobs.requeueInterrupted();
+        let recovered = false;
         while (!stopping.signal.aborted) {
-          if (!(await runNext())) await sleep(pollMs, stopping.signal);
+          try {
+            if (!recovered) {
+              await jobs.requeueInterrupted();
+              recovered = true;
+            }
+            if (!(await runNext())) await sleep(pollMs, stopping.signal);
+          } catch (error) {
+            // Sunucuda uzun yaşayan işçi: geçici veritabanı hatası döngüyü öldürmesin.
+            onError?.(error);
+            await sleep(pollMs, stopping.signal);
+          }
         }
       })();
       return loop;

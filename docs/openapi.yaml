@@ -948,6 +948,160 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
 
+  /admin/jobs/options:
+    get:
+      tags: [Yönetim]
+      summary: Toplu üretim formu için seçenekler
+      description: |
+        Türler ve açık modeller. Her modelde fiyatı olup olmadığı (`priced`) ve sağlayıcının API anahtarının tanımlı
+        olup olmadığı (`available`) bulunur; ikisi de olmadan o model işe alınamaz. YALNIZCA YÖNETİCİ (`cookieAuth`):
+        girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: getJobOptions
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Türler ve açık modeller
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/JobOptions' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /admin/jobs/generate/plan:
+    post:
+      tags: [Yönetim]
+      summary: Toplu üretim planı (çağrı yapmaz, yazmaz)
+      description: |
+        Terminaldeki "plan" adımının aynısı: kaç öğe, sağlayıcı şeritleri, tahmini süre ve en kötü durum maliyeti.
+        Sağlayıcıya GİTMEZ, hiçbir kayıt yazmaz. `blockers` doluysa iş başlatılamaz (bütçe verilmemiş, fiyatsız model,
+        API anahtarı yok, bitmemiş iş var). Kapalı ya da olmayan model 400. YALNIZCA YÖNETİCİ (`cookieAuth`).
+      x-status: implemented
+      operationId: planGenerateJob
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateJobRequest' }
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/JobPlan' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /admin/jobs/generate:
+    post:
+      tags: [Yönetim]
+      summary: Toplu üretim işini başlat
+      description: |
+        Planı yeniden hesaplar ve engel yoksa işi kuyruğa ekler; sunucu içindeki işçi alıp **gerçek, ücretli**
+        çağrılarla çalıştırır (ADR 0017). Panelden başlatırken `maxCostUsd` ZORUNLUDUR; dolunca iş durur. Bitmemiş iş
+        varken 409 `CONFLICT`; başka engel (bütçe yok, fiyatsız model, API anahtarı yok) 400 `VALIDATION_ERROR`
+        (`details.blockers`). Araştırma verisidir: kullanıcı kredisinden ve kullanım defterinden düşmez. YALNIZCA
+        YÖNETİCİ (`cookieAuth`).
+      x-status: implemented
+      operationId: startGenerateJob
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateJobRequest' }
+      responses:
+        '201':
+          description: Kuyruğa eklenen iş
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Job' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /admin/jobs:
+    get:
+      tags: [Yönetim]
+      summary: Son işler (ilerleme dahil)
+      description: |
+        En son eklenen 20 iş, en yenisi önce (terminalden eklenenler de dahil). İş parametreleri (`payload`)
+        gösterilmez. İlerleme çubuğu için `done + failed` / `total` kullanılır; arayüz birkaç saniyede bir yoklar.
+        YALNIZCA YÖNETİCİ (`cookieAuth`). Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: listJobs
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: İşler
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Job' }
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /admin/jobs/{id}:
+    get:
+      tags: [Yönetim]
+      summary: Tek işin durumu
+      description: YALNIZCA YÖNETİCİ (`cookieAuth`). İş yoksa 404; kimlik sayı değilse 400. Önbelleğe alınmaz.
+      x-status: implemented
+      operationId: getJob
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: İş
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Job' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
   /settings:
     get:
       tags: [Yönetim]
@@ -1110,6 +1264,101 @@ components:
           key: { type: string }
           calls: { type: integer }
           costUsd: { type: number, description: Tahmini dolar; fatura değildir }
+    GenerateJobRequest:
+      type: object
+      additionalProperties: false
+      required: [topics, modelIds]
+      properties:
+        topics:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [genre, theme]
+            properties:
+              genre: { type: string, enum: [siir, hikaye, deneme] }
+              theme: { type: string }
+        modelIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: integer, minimum: 1 }
+        replicates: { type: integer, minimum: 1, maximum: 10, default: 1 }
+        maxCostUsd:
+          type: number
+          exclusiveMinimum: 0
+          description: Harcama sınırı (dolar). Planda isteğe bağlı görünür, ama başlatırken ZORUNLUDUR.
+    JobOptions:
+      type: object
+      required: [genres, models]
+      properties:
+        genres:
+          type: array
+          items: { type: string }
+        models:
+          type: array
+          items:
+            type: object
+            required: [id, provider, modelId, displayName, priced, available]
+            properties:
+              id: { type: integer }
+              provider: { type: string }
+              modelId: { type: string }
+              displayName: { type: string }
+              priced: { type: boolean, description: Fiyatı yoksa bütçe garanti edilemez }
+              available: { type: boolean, description: Sağlayıcının API anahtarı tanımlı mı }
+    JobPlan:
+      type: object
+      required: [total, templateVersion, lanes, durationMs, expectedUsd, worstUsd, maxCostUsd, blockers]
+      properties:
+        total: { type: integer, description: Konu × model × tekrar }
+        templateVersion: { type: string, description: İşe sabitlenecek komut şablonu sürümü }
+        lanes:
+          type: array
+          description: Sağlayıcı şeritleri; şeritler paralel, her şerit sırayla çalışır
+          items:
+            type: object
+            required: [provider, items, models, durationMs, avgLatencyMs, avgCostUsd]
+            properties:
+              provider: { type: string }
+              items: { type: integer }
+              models:
+                type: array
+                items:
+                  type: object
+                  required: [modelId, items]
+                  properties:
+                    modelId: { type: string }
+                    items: { type: integer }
+              durationMs: { type: [number, 'null'], description: Geçmişi olmayan modelde bilinmez }
+              avgLatencyMs: { type: [number, 'null'] }
+              avgCostUsd: { type: [number, 'null'] }
+        durationMs: { type: [number, 'null'], description: En yavaş şerit; bilinmiyorsa null }
+        expectedUsd: { type: [number, 'null'], description: Geçmiş ortalamalardan }
+        worstUsd: { type: [number, 'null'], description: Her çıktı maxTokens kadar olsaydı üst sınır }
+        maxCostUsd: { type: [number, 'null'] }
+        blockers:
+          type: array
+          items: { type: string }
+          description: Doluysa iş başlatılamaz
+    Job:
+      type: object
+      required: [id, type, status, total, done, failed, attempts, createdAt]
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [generate_batch, evaluate_batch] }
+        status: { type: string, enum: [pending, running, succeeded, failed] }
+        total: { type: integer }
+        done: { type: integer }
+        failed: { type: integer, description: Başarısız öğe sayısı; işi durdurmaz }
+        result: { description: 'Bittiğinde { done, failed, spentUsd }' }
+        error: { type: [string, 'null'], description: İş durduysa nedeni (örn. bütçe doldu) }
+        attempts: { type: integer }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [string, 'null'], format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
     ErrorEnvelope:
       type: object
       required: [success, error]
