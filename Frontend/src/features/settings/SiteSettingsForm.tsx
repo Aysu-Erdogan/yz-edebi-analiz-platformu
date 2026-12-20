@@ -87,6 +87,7 @@ function Fields({ saved }: { saved: SiteSettings }) {
   const [values, setValues] = useState<Values>(() => merge(saved));
   const [formError, setFormError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   // Yanıt ayarların yeni hâlidir: önbelleğe doğrudan yazılır (yeniden okuma gerekmez), site anında güncellenir.
   const store = (out: { settings?: unknown }) =>
@@ -114,22 +115,28 @@ function Fields({ saved }: { saved: SiteSettings }) {
   const set = (key: SettingKey, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     setDone(null);
+    setAsking(false);
   };
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
     setDone(null);
+    setAsking(false);
     const bad = COLOR_KEYS.find((k) => !colorOk(k, values[k]));
     if (bad) return setFormError(`${COLOR_HINT[bad]}. Başka bir renk seçin.`);
     setFormError(null);
     save.mutate(payload(values));
   }
 
+  // İki adım: ilk tıklama onay ister, ikincisi siler. Tarayıcının yerel confirm penceresi kullanılmaz:
+  // gömülü tarayıcılar ona kendiliğinden "İptal" der. Düğme aynı öğe kalır, odak kaybolmaz.
   function resetAll() {
-    if (busy || !window.confirm('Tüm site ayarları varsayılana dönsün mü?')) return;
+    if (busy) return;
     setFormError(null);
     setDone(null);
+    if (!asking) return setAsking(true);
+    setAsking(false);
     reset.mutate();
   }
 
@@ -212,6 +219,11 @@ function Fields({ saved }: { saved: SiteSettings }) {
           ✖ {failure instanceof ApiError ? failure.message : 'Beklenmeyen bir hata oluştu.'}
         </p>
       )}
+      {asking && (
+        <p role="status" className="font-bold">
+          Tüm site ayarları silinecek ve site varsayılan görünümüne dönecek. Onaylıyor musunuz?
+        </p>
+      )}
       {done && !failure && (
         <p role="status" className="text-good font-bold">
           <span aria-hidden="true">✔ </span>
@@ -224,8 +236,13 @@ function Fields({ saved }: { saved: SiteSettings }) {
           Kaydet
         </button>
         <button type="button" className="btn" aria-disabled={busy} onClick={resetAll}>
-          Varsayılana dön
+          {asking ? 'Evet, sıfırla' : 'Varsayılana dön'}
         </button>
+        {asking && (
+          <button type="button" className="btn" onClick={() => setAsking(false)}>
+            Vazgeç
+          </button>
+        )}
       </div>
     </form>
   );

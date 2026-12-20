@@ -153,6 +153,28 @@
   .btn[aria-disabled='true'] {
     @apply cursor-not-allowed opacity-60;
   }
+  /* Üzerine gelince hafifçe yükselir, basılınca küçülür; menü ve vurgudaki eğriyle aynı yumuşak duruş.
+     Devre dışı düğme oynamaz. Yükselme yalnızca fareli aygıtta (dokunmatikte "yapışık" kalmasın);
+     "hareketi azalt" seçiliyse hiç oynamaz (küresel kural yalnızca süreyi kısaltırdı). */
+  .btn {
+    transition:
+      translate 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+      scale 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 0.2s;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .btn:not([aria-disabled='true']):hover {
+      translate: 0 -2px;
+      box-shadow: 0 6px 14px rgb(40 26 28 / 0.18);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:not([aria-disabled='true']):active {
+      translate: 0 0;
+      scale: 0.97;
+      box-shadow: none;
+    }
+  }
   .btn-primary {
     @apply border-accent bg-accent text-white;
   }
