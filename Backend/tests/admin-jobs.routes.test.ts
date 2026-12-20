@@ -57,7 +57,7 @@ const endpoints = [
 
 describe('yönetici iş uçları: yetki', () => {
   it.each(endpoints)(
-    '%s %s: girişsiz 401, kullanıcı 403, servise hiç gidilmez',
+    'T24: %s %s: girişsiz 401, kullanıcı 403, servise hiç gidilmez',
     async (method, path) => {
       const { app, jobs } = setup();
       expect((await request(app)[method](path).send(body)).status).toBe(401);

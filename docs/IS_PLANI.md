@@ -468,7 +468,7 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 **Belgeler:** ADR 0014 (roller, kullanım defteri ve kredi), ADR 0013 rol güncellemesi, OpenAPI, ER şeması, README (hesap komutu), rapordaki sınırlılık bölümü.
 
 ### F5 — Test ve hata ayıklama (H12–H13)
-- [ ] 38 senaryonun hepsi otomatik ya da belgeli elle test.
+- [x] 38 senaryonun hepsi otomatik ya da belgeli elle test. _(Yapıldı, 20 Ara 2026, dilim 5A: [docs/TEST_RAPORU.md](TEST_RAPORU.md). 37 otomatik, 1 elle ölçüm (T38). Backend 967, Frontend 263, Playwright 88 test geçti. Açık noktalar raporun "Notlar ve sınırlar" bölümünde: T38 eşiği onayınızı bekliyor, T24 için otomatik bekçi yok.)_
 - [ ] Altın küme (iyi/kötü örnek metinler) yargıç sıralaması kontrolü.
 - [ ] Kapsam raporu, açıkların kapatılması.
 - [ ] Hata listesi sıfırlama, regresyon turu.

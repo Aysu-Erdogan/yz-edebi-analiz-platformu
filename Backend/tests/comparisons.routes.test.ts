@@ -124,7 +124,7 @@ describe('POST /comparisons', () => {
 });
 
 describe('POST /comparisons: giriş zorunlu', () => {
-  it('çerezsiz ve bozuk çerezle 401 UNAUTHORIZED verir, servis çağrılmaz', async () => {
+  it('T24: çerezsiz ve bozuk çerezle 401 UNAUTHORIZED verir, servis çağrılmaz', async () => {
     const { service, app: a } = app();
     const body = { genre: 'siir', theme: 'Doğa', items: [{ body: 'a' }, { body: 'b' }] };
     const anonymous = await request(a).post('/api/v1/comparisons').send(body);

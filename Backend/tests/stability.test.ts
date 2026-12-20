@@ -62,7 +62,7 @@ const pilot = [
  */
 const weighted = [rec(1, 1, 10), rec(1, 2, 20), rec(2, 1, 1), rec(2, 2, 2), rec(2, 3, 3)];
 
-describe('computeStability: metin başına grup', () => {
+describe('computeStability: metin başına grup (T20)', () => {
   it('90-80-80: ortalama, en düşük, en yüksek, aralık ve örneklem standart sapması (n-1)', () => {
     const { groups } = computeStability(pilot);
     const g = groups.find((x) => x.textId === 1)!;

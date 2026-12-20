@@ -89,7 +89,7 @@ describe('POST /generations/preview', () => {
 });
 
 describe('POST /generations/preview: giriş zorunlu', () => {
-  it('çerezsiz ve bozuk çerezle 401 UNAUTHORIZED verir, servis çağrılmaz', async () => {
+  it('T24: çerezsiz ve bozuk çerezle 401 UNAUTHORIZED verir, servis çağrılmaz', async () => {
     const { service, app: a } = app();
     const anonymous = await request(a).post('/api/v1/generations/preview').send(body);
     expect(anonymous.status).toBe(401);

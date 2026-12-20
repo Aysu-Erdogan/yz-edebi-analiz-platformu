@@ -189,7 +189,7 @@ describe('karşılaştırma servisi: doğrulama (kayıt açılmaz, hakem çağr�
     ['tek metin', { ...valid, items: [item('a')] }],
     ['dört metin', { ...valid, items: [item('a'), item('b'), item('c'), item('d')] }],
     ['boş metin', { ...valid, items: [item('a'), item('   ')] }],
-    ['20001 karakterlik metin', { ...valid, items: [item('a'), item('x'.repeat(20_001))] }],
+    ['T23: 20001 karakterlik metin', { ...valid, items: [item('a'), item('x'.repeat(20_001))] }],
     ['bilinmeyen tür', { ...valid, genre: 'şiir' }],
     ['boş tema', { ...valid, theme: '  ' }],
     ['33 karakterlik tema', { ...valid, theme: 'x'.repeat(33) }],
@@ -206,7 +206,7 @@ describe('karşılaştırma servisi: doğrulama (kayıt açılmaz, hakem çağr�
     expect(models.findByModelIds).not.toHaveBeenCalled();
   });
 
-  it('20000 karakterlik metin kabul edilir (sınır dahil)', async () => {
+  it('T23: 20000 karakterlik metin kabul edilir (sınır dahil)', async () => {
     const { service } = setup();
     await expect(
       service.compare({ ...valid, items: [item('x'.repeat(20_000)), item('b')] }),

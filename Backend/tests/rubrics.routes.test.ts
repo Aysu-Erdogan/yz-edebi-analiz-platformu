@@ -102,7 +102,7 @@ describe('rubrik yazma uçları (yönetici)', () => {
     return (cookie ? req.set('Cookie', cookie) : req).send(body as object);
   };
 
-  it('girişsiz 401, kullanıcı 403 alır; hiçbir şey kaydedilmez ya da etkinleşmez', async () => {
+  it('T24: girişsiz 401, kullanıcı 403 alır; hiçbir şey kaydedilmez ya da etkinleşmez', async () => {
     const saved = await service.importRubric(sampleRubric('siir', '1.0'));
     for (const [path, body] of [
       ['/admin/rubrics', sampleRubric('hikaye')],
@@ -190,7 +190,7 @@ describe('rubrik yazma uçları (yönetici)', () => {
       return cookie ? req.set('Cookie', cookie) : req;
     };
 
-    it('girişsiz 401, kullanıcı 403 alır; hiçbir şey çöpe gitmez ya da geri gelmez', async () => {
+    it('T24: girişsiz 401, kullanıcı 403 alır; hiçbir şey çöpe gitmez ya da geri gelmez', async () => {
       const saved = await service.importRubric(sampleRubric('siir', '1.0'));
       const other = await service.importRubric(sampleRubric('siir', '2.0'));
       await service.trashRubric(other.id);
