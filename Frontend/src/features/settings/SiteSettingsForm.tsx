@@ -3,13 +3,16 @@ import { useState, type FormEvent } from 'react';
 import { contrastRatio } from '../../lib/contrast';
 import { ApiError, apiRequest } from '../../lib/api';
 import {
+  CHOICE_KEYS,
   COLOR_KEYS,
   COLOR_TEXT,
+  DEFAULT_CHOICES,
   DEFAULT_COLORS,
   DEFAULT_TEXTS,
   MIN_CONTRAST,
   TEXT_KEYS,
   TEXT_MAX,
+  TRASH_MONTH_CHOICES,
   colorOk,
   parseSettings,
   ratioText,
@@ -20,7 +23,11 @@ import {
 } from './data';
 import { SETTINGS_KEY, useSettingsQuery } from './useSiteSettings';
 
-const DEFAULTS: Record<SettingKey, string> = { ...DEFAULT_TEXTS, ...DEFAULT_COLORS };
+const DEFAULTS: Record<SettingKey, string> = {
+  ...DEFAULT_TEXTS,
+  ...DEFAULT_COLORS,
+  ...DEFAULT_CHOICES,
+};
 
 const TEXT_LABEL: Record<TextKey, string> = {
   ustYazi: 'Üst yazı',
@@ -49,7 +56,7 @@ const merge = (saved: SiteSettings): Values => ({ ...DEFAULTS, ...saved });
 /** Varsayılana eşit ya da boş olan alan `null` gider (sunucuda silinir, varsayılana döner). */
 const payload = (v: Values): Record<SettingKey, string | null> =>
   Object.fromEntries(
-    [...TEXT_KEYS, ...COLOR_KEYS].map((k) => {
+    [...TEXT_KEYS, ...COLOR_KEYS, ...CHOICE_KEYS].map((k) => {
       const value = v[k].trim();
       return [k, value === '' || value === DEFAULTS[k] ? null : value];
     }),
@@ -207,6 +214,27 @@ function Fields({ saved }: { saved: SiteSettings }) {
             </div>
           );
         })}
+        <div>
+          <label htmlFor="ayar-copSuresiAy" className="mb-1 block text-sm font-semibold">
+            Çöp kutusunda saklama süresi
+          </label>
+          <select
+            id="ayar-copSuresiAy"
+            className="field"
+            value={values.copSuresiAy}
+            onChange={(e) => set('copSuresiAy', e.target.value)}
+          >
+            {TRASH_MONTH_CHOICES.map((months) => (
+              <option key={months} value={months}>
+                {months} ay
+              </option>
+            ))}
+          </select>
+          <p className="text-muted mt-1 text-sm">
+            Çöpe atılan rubrik bu süre sonunda kalıcı silinmiş sayılır; kayıt veritabanında kalır.
+            Süre, rubrik çöpe atıldığı anda hesaplanır.
+          </p>
+        </div>
       </div>
 
       {formError && (
@@ -221,7 +249,8 @@ function Fields({ saved }: { saved: SiteSettings }) {
       )}
       {asking && (
         <p role="status" className="font-bold">
-          Tüm site ayarları silinecek ve site varsayılan görünümüne dönecek. Onaylıyor musunuz?
+          Tüm site ayarları silinecek ve site varsayılan görünümüne dönecek (çöp kutusu süresi de 3
+          aya döner). Onaylıyor musunuz?
         </p>
       )}
       {done && !failure && (

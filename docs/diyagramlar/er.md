@@ -40,6 +40,9 @@ erDiagram
         int scale_max
         text source_note
         datetime used_at "dolunca değiştirilemez"
+        boolean alive "1 görünür, 0 kalıcı silinmiş (satır kalır)"
+        datetime trashed_at "çöpe atıldığı an"
+        datetime purge_at "çöpte kalıcı silinme anı"
     }
     RUBRIC_CRITERIA {
         int id PK
@@ -153,5 +156,6 @@ erDiagram
 
 - **Başarısızlık görünür:** `generations`, `evaluations` ve `jobs` kayıtları `status` ve `error` taşır. Uydurma puan yazılmaz ([ADR 0004](../adr/0004-sessiz-fallback-yok.md)).
 - **Rubrik sürümlü ve kilitlenir:** `rubrics.used_at` dolduktan sonra rubrik değişmez, yeni sürüm açılır ([ADR 0003](../adr/0003-rubrik-veri-olarak.md)).
+- **Rubrik silinmez, çöpe atılır:** `rubrics.alive`, `trashed_at` ve `purge_at` ile çöp kutusu tutulur; süresi dolan satır `alive = 0` olur ama veritabanında kalır ([ADR 0016](../adr/0016-rubrik-cop-kutusu.md)).
 - **İnsan puanı için hazır:** `evaluations.evaluator_type = human` ile uzman puanları aynı tabloda tutulabilir. Etik kurul onayı gelene kadar bu yolla veri toplanmaz.
 - **Tekrarlanabilirlik:** `generations.params`, model kaydı, prompt sürümü ve `replicate_no` bir üretimin yeniden kurulabilmesini sağlar.

@@ -83,6 +83,8 @@ const defaults = (): Record<string, Reply> => ({
     data: { status: 'ok', version: 'test', uptimeSeconds: 1, checks: { database: 'up' } },
   },
   'GET /rubrics': { data: rubrics },
+  // Rubrik çöp kutusu (ADR 0016): varsayılan boş.
+  'GET /admin/rubrics/trash': { data: [] },
   'GET /analytics/stats': { data: report },
   'GET /texts': { data: texts },
   'POST /comparisons': { data: threeItems },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSettingsService } from '../src/services/settings.service.js';
+import { createSettingsService, trashMonthsOf } from '../src/services/settings.service.js';
 import { fakeSettingsRepo } from './settings-helpers.js';
 
 const setup = (initial = {}) => {
@@ -88,10 +88,33 @@ describe('site ayarları: yazma', () => {
     expect(repo.stored).toEqual({ dugmeRengi: '#b4561a', vurguRengi: '#eded1c' });
   });
 
+  it('çöp süresi (ay) yalnızca 1, 3 ya da 6 olabilir; null varsayılana döndürür (ADR 0016)', async () => {
+    const { service, repo } = setup();
+    for (const months of ['1', '3', '6']) {
+      await service.update({ copSuresiAy: months });
+      expect(repo.stored.copSuresiAy).toBe(months);
+    }
+    for (const bad of ['2', '12', '0', '', 'altı', 3, ['3']]) {
+      await expect(service.update({ copSuresiAy: bad })).rejects.toThrow();
+    }
+    expect(repo.stored.copSuresiAy).toBe('6'); // reddedilenler dokunmadı
+    await service.update({ copSuresiAy: null });
+    expect(repo.stored).toEqual({});
+  });
+
   it('bir alan geçersizse hiçbiri yazılmaz (hepsi ya da hiçbiri)', async () => {
     const { service, repo } = setup();
     await expect(service.update({ baslik: 'Geçerli', dugmeRengi: '#ffcc00' })).rejects.toThrow();
     expect(repo.stored).toEqual({});
+  });
+});
+
+describe('çöp süresi okuma', () => {
+  it('kayıtlı süreyi sayıya çevirir; ayar yoksa ya da bozuksa varsayılanı verir', () => {
+    expect(trashMonthsOf({ copSuresiAy: '6' }, 3)).toBe(6);
+    expect(trashMonthsOf({ copSuresiAy: '1' }, 3)).toBe(1);
+    expect(trashMonthsOf({}, 3)).toBe(3);
+    expect(trashMonthsOf({ copSuresiAy: '99' }, 3)).toBe(3);
   });
 });
 

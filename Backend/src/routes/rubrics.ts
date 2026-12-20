@@ -10,8 +10,9 @@ const idSchema = z.coerce.number().int().positive();
 const filterSchema = z.object({ genre: z.string().optional(), status: z.string().optional() });
 
 /**
- * Rubrik okuma uçları herkese açıktır. Yazma uçları (taslak yükleme, etkinleştirme) yalnızca yöneticiye açıktır
- * ve giriş servisi verilmezse hiç bağlanmaz. İçeriği düzeltme ve silme yok: hata varsa yeni sürüm adıyla yüklenir.
+ * Rubrik okuma uçları herkese açıktır. Yazma uçları (taslak yükleme, etkinleştirme, çöpe atma ve geri alma)
+ * yalnızca yöneticiye açıktır ve giriş servisi verilmezse hiç bağlanmaz. İçeriği düzeltme yok: hata varsa yeni
+ * sürüm adıyla yüklenir. `DELETE` satırı silmez, çöp kutusuna atar (ADR 0016).
  */
 export function createRubricsRouter(service: RubricService, auth?: AuthService): Router {
   const router = Router();
@@ -33,6 +34,21 @@ export function createRubricsRouter(service: RubricService, auth?: AuthService):
     router.post('/admin/rubrics/:id/activate', requireAdmin(auth), async (req, res) => {
       res.set('Cache-Control', 'no-store');
       sendOk(res, await service.activateRubric(idSchema.parse(req.params.id)));
+    });
+
+    router.get('/admin/rubrics/trash', requireAdmin(auth), async (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      sendOk(res, await service.listTrashedRubrics());
+    });
+
+    router.delete('/admin/rubrics/:id', requireAdmin(auth), async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      sendOk(res, await service.trashRubric(idSchema.parse(req.params.id)));
+    });
+
+    router.post('/admin/rubrics/:id/restore', requireAdmin(auth), async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      sendOk(res, await service.restoreRubric(idSchema.parse(req.params.id)));
     });
   }
 

@@ -6,6 +6,8 @@ export const SETTING_KEYS = [
   'aciklama',
   'dugmeRengi',
   'vurguRengi',
+  /** Rubrik çöp kutusunda kalma süresi: '1' | '3' | '6' ay (ADR 0016). Yoksa 3. */
+  'copSuresiAy',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 

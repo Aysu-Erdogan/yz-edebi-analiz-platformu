@@ -131,7 +131,7 @@ function adminStub(
     signedIn: ADMIN_USER,
     rest: (url, init) => {
       if (url.endsWith('/admin/usage')) return envelope(emptyUsage);
-      if (url.endsWith('/rubrics')) return envelope([]); // yönetim sayfası rubrik listesini de okur (dilim 4A)
+      if (/\/rubrics(\/trash)?$/.test(url)) return envelope([]); // yönetim sayfası rubrik listesini de okur (dilim 4A)
       if (settingsUrl.test(url)) return envelope({ settings: stored });
       if (url.endsWith('/admin/settings')) {
         const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
@@ -192,12 +192,50 @@ describe('yönetim paneli: site ayarları formu', () => {
           aciklama: null,
           dugmeRengi: '#2b4c7e',
           vurguRengi: null,
+          copSuresiAy: null,
         },
       },
     ]);
     await waitFor(() => expect(rootStyle('--color-accent')).toBe('#2b4c7e'));
     // Kaydedilen değer formda kalır.
     expect(within(await panel()).getByLabelText('Başlık')).toHaveValue('Dört kalem,');
+  });
+
+  it('çöp kutusu süresi: varsayılan 3 ay; 6 ay seçilince "6" gönderilir ve formda kalır; 3\'e dönünce null gider (ADR 0016)', async () => {
+    const { calls } = adminStub();
+    renderAt('/yonetim');
+    const user = userEvent.setup();
+    const form = await panel();
+    const select = within(form).getByLabelText('Çöp kutusunda saklama süresi');
+    expect(select).toHaveValue('3');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['1 ay', '3 ay', '6 ay']);
+
+    await user.selectOptions(select, '6');
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Ayarlar kaydedildi.');
+    expect((calls[0]!.body as Record<string, unknown>).copSuresiAy).toBe('6');
+    expect(within(await panel()).getByLabelText('Çöp kutusunda saklama süresi')).toHaveValue('6');
+
+    await user.selectOptions(within(form).getByLabelText('Çöp kutusunda saklama süresi'), '3');
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect((calls[1]!.body as Record<string, unknown>).copSuresiAy).toBeNull();
+  });
+
+  it('kayıtlı çöp süresi seçili açılır; bozuk bir değer varsayılana düşer', async () => {
+    adminStub({ stored: { copSuresiAy: '1' } });
+    renderAt('/yonetim');
+    expect(within(await panel()).getByLabelText('Çöp kutusunda saklama süresi')).toHaveValue('1');
+  });
+
+  it('bozuk çöp süresi (sunucudan 99 gelirse) atılır, form 3 ay gösterir', async () => {
+    adminStub({ stored: { copSuresiAy: '99' } });
+    renderAt('/yonetim');
+    expect(within(await panel()).getByLabelText('Çöp kutusunda saklama süresi')).toHaveValue('3');
   });
 
   it('düşük kontrastlı düğme rengi uyarılır ve istek gitmez', async () => {
@@ -281,7 +319,7 @@ describe('yönetim paneli: site ayarları formu', () => {
       rest: (url) =>
         url.endsWith('/admin/usage')
           ? envelope(emptyUsage)
-          : url.endsWith('/rubrics')
+          : /\/rubrics(\/trash)?$/.test(url)
             ? envelope([])
             : settingsUrl.test(url)
               ? serverError()

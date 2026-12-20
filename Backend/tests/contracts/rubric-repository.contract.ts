@@ -152,5 +152,106 @@ export function describeRubricRepositoryContract(
       await expect(repo.replace(a.id, sampleRubric('siir', '1.0'))).resolves.toBeDefined();
       expect(await repo.replace(999_999, sampleRubric())).toBeNull();
     });
+
+    describe('çöp kutusu (ADR 0016)', () => {
+      const at = new Date('2026-12-20T10:00:00.000Z');
+      const purgeAt = new Date('2027-03-20T10:00:00.000Z');
+
+      it('yeni rubrik hayattadır ve çöpte değildir', async () => {
+        const saved = await repo.create(sampleRubric());
+        expect(saved).toMatchObject({ alive: true, trashedAt: null, purgeAt: null });
+      });
+
+      it('trash: etkin olmayan, kullanılmamış rubriği çöpe atar; list ve findActive görmez, findById görür', async () => {
+        const kept = await repo.create(sampleRubric('siir', '1.0'));
+        const thrown = await repo.create(sampleRubric('siir', '2.0'));
+        await repo.activate(kept.id);
+
+        const trashed = await repo.trash(thrown.id, at, purgeAt);
+        expect(trashed?.trashedAt?.toISOString()).toBe(at.toISOString());
+        expect(trashed?.purgeAt?.toISOString()).toBe(purgeAt.toISOString());
+        expect(trashed?.alive).toBe(true);
+
+        expect((await repo.list()).map((r) => r.id)).toEqual([kept.id]);
+        expect((await repo.findById(thrown.id))?.trashedAt).not.toBeNull(); // servis 404'e çevirir
+        expect((await repo.findByGenreVersion('siir', '2.0'))?.id).toBe(thrown.id); // ad dolu kalır
+      });
+
+      it('trash: etkin ya da kullanılmış rubriği atmaz (null), olmayana da null; hiçbir şey değişmez', async () => {
+        const active = await repo.create(sampleRubric('siir', '1.0'));
+        const used = await repo.create(sampleRubric('siir', '2.0'));
+        await repo.activate(active.id);
+        await repo.markUsed(used.id, at);
+
+        expect(await repo.trash(active.id, at, purgeAt)).toBeNull();
+        expect(await repo.trash(used.id, at, purgeAt)).toBeNull();
+        expect(await repo.trash(999_999, at, purgeAt)).toBeNull();
+        expect((await repo.list()).map((r) => r.id)).toEqual([active.id, used.id]);
+        expect(await repo.listTrashed()).toEqual([]);
+      });
+
+      it('trash: zaten çöpteki rubriği ikinci kez atmaz (tarih değişmez)', async () => {
+        const saved = await repo.create(sampleRubric());
+        await repo.trash(saved.id, at, purgeAt);
+        expect(
+          await repo.trash(saved.id, new Date('2026-12-25T00:00:00.000Z'), purgeAt),
+        ).toBeNull();
+        expect((await repo.findById(saved.id))?.trashedAt?.toISOString()).toBe(at.toISOString());
+      });
+
+      it('restore: çöpten geri alır; çöpte olmayana null döner', async () => {
+        const saved = await repo.create(sampleRubric());
+        expect(await repo.restore(saved.id)).toBeNull(); // çöpte değil
+        await repo.trash(saved.id, at, purgeAt);
+
+        const restored = await repo.restore(saved.id);
+        expect(restored).toMatchObject({ alive: true, trashedAt: null, purgeAt: null });
+        expect((await repo.list()).map((r) => r.id)).toEqual([saved.id]);
+        expect(await repo.restore(999_999)).toBeNull();
+      });
+
+      it('listTrashed: kalıcı silinme anına göre sıralar; çöpte olmayanları vermez', async () => {
+        const a = await repo.create(sampleRubric('siir', '1.0'));
+        const b = await repo.create(sampleRubric('siir', '2.0'));
+        await repo.create(sampleRubric('siir', '3.0')); // çöpe atılmadı
+        await repo.trash(a.id, at, new Date('2027-06-20T10:00:00.000Z'));
+        await repo.trash(b.id, at, new Date('2027-01-20T10:00:00.000Z'));
+
+        expect((await repo.listTrashed()).map((r) => r.id)).toEqual([b.id, a.id]);
+      });
+
+      it('purgeExpired: süresi dolanı kalıcı silinmiş (alive=false) yapar ama satırı silmez; dolmayan çöpte kalır', async () => {
+        const due = await repo.create(sampleRubric('siir', '1.0'));
+        const later = await repo.create(sampleRubric('siir', '2.0'));
+        const untouched = await repo.create(sampleRubric('siir', '3.0'));
+        await repo.trash(due.id, at, new Date('2027-01-20T10:00:00.000Z'));
+        await repo.trash(later.id, at, new Date('2027-06-20T10:00:00.000Z'));
+
+        const now = new Date('2027-02-01T00:00:00.000Z');
+        expect(await repo.purgeExpired(now)).toBe(1);
+        expect(await repo.purgeExpired(now)).toBe(0); // ikinci çağrı bir şey yapmaz
+
+        expect((await repo.findById(due.id))?.alive).toBe(false); // satır duruyor
+        expect((await repo.findById(due.id))?.criteria).toHaveLength(2); // içerik de duruyor
+        expect((await repo.listTrashed()).map((r) => r.id)).toEqual([later.id]);
+        expect((await repo.list()).map((r) => r.id)).toEqual([untouched.id]);
+        expect(await repo.restore(due.id)).toBeNull(); // artık yalnızca kodla geri gelir
+      });
+
+      it('purgeExpired: süre tam o anda doluyorsa (eşit) kalıcı silinmiş sayılır', async () => {
+        const saved = await repo.create(sampleRubric());
+        await repo.trash(saved.id, at, purgeAt);
+        expect(await repo.purgeExpired(purgeAt)).toBe(1);
+      });
+
+      it('kalıcı silinmiş rubriğin tür+sürümü dolu kalır: aynı adla yeniden oluşturulamaz', async () => {
+        const saved = await repo.create(sampleRubric('siir', '1.0'));
+        await repo.trash(saved.id, at, purgeAt);
+        await repo.purgeExpired(purgeAt);
+        await expect(repo.create(sampleRubric('siir', '1.0'))).rejects.toBeInstanceOf(
+          DuplicateRubricError,
+        );
+      });
+    });
   });
 }

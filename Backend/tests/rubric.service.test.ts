@@ -239,4 +239,131 @@ describe('rubrik servisi', () => {
       await expectAppError(service.exportRubric(1), 404, 'NOT_FOUND');
     });
   });
+
+  describe('çöp kutusu (ADR 0016)', () => {
+    let clockNow: Date;
+    let months: number;
+
+    beforeEach(() => {
+      clockNow = new Date('2026-12-20T10:00:00.000Z');
+      months = 3;
+      service = createRubricService(
+        repo,
+        () => clockNow,
+        async () => months,
+      );
+    });
+
+    it('trash: taslak rubriği çöpe atar; kalıcı silinme anı ayardaki aya göre hesaplanır', async () => {
+      const a = await service.importRubric(sampleRubric('siir', '1.0'));
+      const trashed = await service.trashRubric(a.id);
+      expect(trashed.trashedAt?.toISOString()).toBe('2026-12-20T10:00:00.000Z');
+      expect(trashed.purgeAt?.toISOString()).toBe('2027-03-20T10:00:00.000Z');
+
+      months = 6;
+      const b = await service.importRubric(sampleRubric('siir', '2.0'));
+      expect((await service.trashRubric(b.id)).purgeAt?.toISOString()).toBe(
+        '2027-06-20T10:00:00.000Z',
+      );
+      months = 1;
+      const c = await service.importRubric(sampleRubric('siir', '3.0'));
+      expect((await service.trashRubric(c.id)).purgeAt?.toISOString()).toBe(
+        '2027-01-20T10:00:00.000Z',
+      );
+    });
+
+    it('çöpteki rubrik herkese gizlidir: liste, okuma, dışa aktarma, düzeltme ve etkinleştirme 404 verir', async () => {
+      const a = await service.importRubric(sampleRubric('siir', '1.0'));
+      await service.trashRubric(a.id);
+
+      expect(await service.listRubrics()).toEqual([]);
+      await expectAppError(service.getRubric(a.id), 404, 'NOT_FOUND');
+      await expectAppError(service.exportRubric(a.id), 404, 'NOT_FOUND');
+      await expectAppError(
+        service.updateRubric(a.id, sampleRubric('siir', '1.0')),
+        404,
+        'NOT_FOUND',
+      );
+      await expectAppError(service.activateRubric(a.id), 404, 'NOT_FOUND');
+      await expectAppError(service.markUsed(a.id), 404, 'NOT_FOUND');
+    });
+
+    it('trash: etkin rubrik atılamaz (409), kullanılmış rubrik atılamaz (409); ikisi de yerinde kalır', async () => {
+      const active = await service.importRubric(sampleRubric('siir', '1.0'));
+      const used = await service.importRubric(sampleRubric('siir', '2.0'));
+      await service.activateRubric(active.id);
+      await service.markUsed(used.id);
+
+      const e1 = await expectAppError(service.trashRubric(active.id), 409, 'CONFLICT');
+      expect(e1.message).toContain('etkin');
+      const e2 = await expectAppError(service.trashRubric(used.id), 409, 'CONFLICT');
+      expect(e2.message).toContain('kullanıl');
+      expect((await service.listRubrics()).map((r) => r.id)).toEqual([active.id, used.id]);
+      expect(await service.listTrashedRubrics()).toEqual([]);
+    });
+
+    it('trash: olmayan rubrik 404, zaten çöpteki ikinci kez atılamaz (409)', async () => {
+      await expectAppError(service.trashRubric(404), 404, 'NOT_FOUND');
+      const a = await service.importRubric(sampleRubric());
+      await service.trashRubric(a.id);
+      await expectAppError(service.trashRubric(a.id), 409, 'CONFLICT');
+    });
+
+    it('restore: çöpten geri alır ve yeniden herkese görünür; çöpte olmayan 409, olmayan 404', async () => {
+      const a = await service.importRubric(sampleRubric());
+      await expectAppError(service.restoreRubric(a.id), 409, 'CONFLICT'); // çöpte değil
+      await service.trashRubric(a.id);
+
+      const restored = await service.restoreRubric(a.id);
+      expect(restored).toMatchObject({ trashedAt: null, purgeAt: null, alive: true });
+      expect((await service.listRubrics()).map((r) => r.id)).toEqual([a.id]);
+      await expectAppError(service.restoreRubric(404), 404, 'NOT_FOUND');
+    });
+
+    it('listTrashedRubrics: çöptekileri kalıcı silinme anına göre verir', async () => {
+      const a = await service.importRubric(sampleRubric('siir', '1.0'));
+      const b = await service.importRubric(sampleRubric('siir', '2.0'));
+      months = 6;
+      await service.trashRubric(a.id);
+      months = 1;
+      await service.trashRubric(b.id);
+      expect((await service.listTrashedRubrics()).map((r) => r.id)).toEqual([b.id, a.id]);
+    });
+
+    it('purgeExpired: süresi dolanı kalıcı siler (satır durur); dolmayan çöpte kalır; geri almak artık 404', async () => {
+      const due = await service.importRubric(sampleRubric('siir', '1.0'));
+      const later = await service.importRubric(sampleRubric('siir', '2.0'));
+      months = 1;
+      await service.trashRubric(due.id);
+      months = 6;
+      await service.trashRubric(later.id);
+
+      clockNow = new Date('2027-02-01T00:00:00.000Z');
+      expect(await service.purgeExpired()).toBe(1);
+      expect(await service.purgeExpired()).toBe(0);
+
+      expect((await service.listTrashedRubrics()).map((r) => r.id)).toEqual([later.id]);
+      await expectAppError(service.restoreRubric(due.id), 404, 'NOT_FOUND');
+      expect((await repo.findById(due.id))?.alive).toBe(false); // satır veritabanında duruyor
+    });
+
+    it('çöpteki ya da kalıcı silinmiş rubriğin adı dolu kalır: aynı adla yükleme 409 verir ve çöpü söyler', async () => {
+      const a = await service.importRubric(sampleRubric('siir', '1.0'));
+      const b = await service.importRubric(sampleRubric('siir', '2.0'));
+      months = 1;
+      await service.trashRubric(a.id);
+      await service.trashRubric(b.id);
+
+      const inTrash = await expectAppError(
+        service.importRubric(sampleRubric('siir', '1.0')),
+        409,
+        'CONFLICT',
+      );
+      expect(inTrash.message).toContain('çöp kutusunda');
+
+      clockNow = new Date('2027-02-01T00:00:00.000Z');
+      await service.purgeExpired();
+      await expectAppError(service.importRubric(sampleRubric('siir', '2.0')), 409, 'CONFLICT');
+    });
+  });
 });

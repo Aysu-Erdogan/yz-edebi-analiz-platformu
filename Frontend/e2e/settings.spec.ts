@@ -80,6 +80,7 @@ test.describe('F4B dilim 3: site ayarları', () => {
       aciklama: null,
       dugmeRengi: saved.dugmeRengi,
       vurguRengi: null,
+      copSuresiAy: null,
     });
     await expect(page.getByText('Ayarlar kaydedildi.')).toBeVisible();
     // Kayıt site genelinde hemen geçerli: sayfa yenilenmeden renk uygulanır.

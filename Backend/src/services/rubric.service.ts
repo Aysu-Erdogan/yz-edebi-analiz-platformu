@@ -28,6 +28,27 @@ export interface RubricService {
   getActiveRubric(genre: string): Promise<StoredRubric>;
   /** İçe aktarılan biçimde JSON (kimlik, durum ve tarih olmadan). */
   exportRubric(id: number): Promise<RubricInput>;
+  /**
+   * Çöpe atar (ADR 0016). Etkin ya da bir değerlendirmede kullanılmış rubrik atılamaz (409). Kalıcı silinme anı,
+   * atıldığı andaki çöp süresi ayarına göre bu satıra yazılır; ayar sonradan değişse de eski satırlar etkilenmez.
+   */
+  trashRubric(id: number): Promise<StoredRubric>;
+  /** Çöpten geri alır. Çöpte değilse 409; kalıcı silinmiş ya da olmayan 404. */
+  restoreRubric(id: number): Promise<StoredRubric>;
+  /** Çöp kutusundakiler (kalıcı silinmişler hariç), kalıcı silinme anı yakın olan önce. */
+  listTrashedRubrics(): Promise<StoredRubric[]>;
+  /** Süresi dolan çöptekileri kalıcı silinmiş yapar (satır kalır). Kaç tane olduğunu döner. */
+  purgeExpired(): Promise<number>;
+}
+
+/** Çöp süresi ayarı yoksa kullanılan değer (ay). */
+export const DEFAULT_TRASH_MONTHS = 3;
+
+// shortcut: takvim ayı eklenir, ayın son günü taşarsa (31 Ocak + 1 ay) birkaç gün sonraya düşer; kalıcı silinmeyi geciktirir, erkene çekmez.
+function addMonths(date: Date, months: number): Date {
+  const next = new Date(date);
+  next.setUTCMonth(next.getUTCMonth() + months);
+  return next;
 }
 
 const isGenre = (value: string): value is Genre => (GENRES as readonly string[]).includes(value);
@@ -64,19 +85,32 @@ function toInput(rubric: StoredRubric): RubricInput {
 export function createRubricService(
   repo: RubricRepository,
   clock: () => Date = () => new Date(),
+  /** Çöp kutusunda kalma süresi (ay): site ayarlarından okunur. */
+  trashMonths: () => Promise<number> = async () => DEFAULT_TRASH_MONTHS,
 ): RubricService {
-  const mustGet = async (id: number): Promise<StoredRubric> => {
+  /** Kalıcı silinmiş (`alive` 0) satır herkese yoktur; çöpteki yalnızca çöp uçlarına açıktır. */
+  const find = async (id: number): Promise<StoredRubric> => {
     const rubric = await repo.findById(id);
-    if (!rubric) throw AppError.notFound(`Rubrik bulunamadı: ${id}`);
+    if (!rubric || !rubric.alive) throw AppError.notFound(`Rubrik bulunamadı: ${id}`);
+    return rubric;
+  };
+  /** Çöpteki rubrik de herkese gizlidir: okuma, düzeltme ve etkinleştirme onu bulamaz. */
+  const mustGet = async (id: number): Promise<StoredRubric> => {
+    const rubric = await find(id);
+    if (rubric.trashedAt) throw AppError.notFound(`Rubrik bulunamadı: ${id}`);
     return rubric;
   };
 
   return {
     async importRubric(raw) {
       const input = rubricInputSchema.parse(raw);
-      if (await repo.findByGenreVersion(input.genre, input.version)) {
-        throw duplicateError(input.genre, input.version);
+      const existing = await repo.findByGenreVersion(input.genre, input.version);
+      if (existing?.trashedAt && existing.alive) {
+        throw AppError.conflict(
+          `Bu tür ve sürümde bir rubrik çöp kutusunda: ${input.genre} ${input.version}. Oradan geri alın ya da yeni bir sürüm adı kullanın.`,
+        );
       }
+      if (existing) throw duplicateError(input.genre, input.version);
       try {
         return await repo.create(input);
       } catch (error) {
@@ -145,5 +179,41 @@ export function createRubricService(
     async exportRubric(id) {
       return toInput(await mustGet(id));
     },
+
+    async trashRubric(id) {
+      const rubric = await find(id);
+      if (rubric.trashedAt) throw AppError.conflict('Bu rubrik zaten çöp kutusunda.');
+      if (rubric.status === 'active') {
+        throw AppError.conflict(
+          'Etkin rubrik çöpe atılamaz. Önce aynı türde başka bir rubriği etkinleştirin.',
+        );
+      }
+      if (rubric.usedAt) {
+        throw AppError.conflict(
+          'Bu rubrik bir değerlendirmede kullanıldı ve silinemez; araştırma verisine bağlıdır.',
+        );
+      }
+      const at = clock();
+      // Koşullar depoda da tek sorguda denetlenir: araya giren etkinleştirme/kullanım yarışta kazanır.
+      const trashed = await repo.trash(id, at, addMonths(at, await trashMonths()));
+      if (!trashed) {
+        throw AppError.conflict(
+          'Rubrik çöpe atılamadı: durumu az önce değişti. Sayfayı yenileyin.',
+        );
+      }
+      return trashed;
+    },
+
+    async restoreRubric(id) {
+      const rubric = await find(id);
+      if (!rubric.trashedAt) throw AppError.conflict('Bu rubrik çöp kutusunda değil.');
+      const restored = await repo.restore(id);
+      if (!restored) throw AppError.conflict('Rubrik geri alınamadı: durumu az önce değişti.');
+      return restored;
+    },
+
+    listTrashedRubrics: () => repo.listTrashed(),
+
+    purgeExpired: () => repo.purgeExpired(clock()),
   };
 }
