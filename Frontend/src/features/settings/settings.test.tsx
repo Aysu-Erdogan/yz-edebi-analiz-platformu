@@ -247,18 +247,27 @@ describe('yönetim paneli: site ayarları formu', () => {
     expect((calls[0]!.body as Record<string, unknown>).baslik).toBeNull();
   });
 
-  it('"Varsayılana dön" onaydan sonra hepsini siler; vazgeçilirse istek gitmez', async () => {
+  it('"Varsayılana dön" sayfa içinde onay ister: vazgeçilirse istek gitmez, onaylanırsa hepsini siler', async () => {
+    // Tarayıcının yerel confirm penceresi kullanılmaz: gömülü tarayıcılar ona kendiliğinden "İptal" der.
+    const confirm = vi.spyOn(window, 'confirm');
     const { calls } = adminStub({ stored: { baslik: 'Eski', dugmeRengi: '#2b4c7e' } });
     renderAt('/yonetim');
     const user = userEvent.setup();
     const form = await panel();
+    const reset = () => within(form).getByRole('button', { name: 'Varsayılana dön' });
 
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
-    await user.click(within(form).getByRole('button', { name: 'Varsayılana dön' }));
+    await user.click(reset());
+    expect(within(form).getByRole('status')).toHaveTextContent('Tüm site ayarları silinecek');
     expect(calls).toHaveLength(0);
 
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(true);
-    await user.click(within(form).getByRole('button', { name: 'Varsayılana dön' }));
+    // Vazgeç: onay kapanır, düğme eski adına döner, hiçbir istek gitmez.
+    await user.click(within(form).getByRole('button', { name: 'Vazgeç' }));
+    expect(within(form).queryByRole('button', { name: 'Vazgeç' })).not.toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+
+    await user.click(reset());
+    await user.click(within(form).getByRole('button', { name: 'Evet, sıfırla' }));
+    expect(confirm).not.toHaveBeenCalled();
     expect(await screen.findByText('Ayarlar varsayılana döndürüldü.')).toBeInTheDocument();
     expect(calls).toEqual([{ method: 'DELETE', body: undefined }]);
     await waitFor(() => expect(rootStyle('--color-accent')).toBe(''));

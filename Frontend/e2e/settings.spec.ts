@@ -100,22 +100,34 @@ test.describe('F4B dilim 3: site ayarları', () => {
     expect(api.requests).not.toContain('PUT /admin/settings');
   });
 
-  test('"Varsayılana dön" onaydan sonra hepsini siler', async ({ page, api }) => {
+  test('"Varsayılana dön" sayfa içinde onay ister (yerel pencere yok), onaydan sonra hepsini siler', async ({
+    page,
+    api,
+  }) => {
     setSession(api, 'admin');
     api.set('GET /settings', { data: { settings: saved } });
+    // Gömülü tarayıcılar yerel confirm'e kendiliğinden "İptal" der: onay sayfanın içinde olmalı.
+    const dialogs: string[] = [];
+    page.on('dialog', (dialog) => {
+      dialogs.push(dialog.message());
+      void dialog.dismiss();
+    });
     await page.goto('/yonetim');
     const form = page.getByRole('form', { name: 'Site ayarları' });
     await expect(form.getByLabel('Başlık')).toHaveValue(saved.baslik);
 
-    page.once('dialog', (dialog) => void dialog.dismiss());
     await form.getByRole('button', { name: 'Varsayılana dön' }).click();
+    await expect(form.getByRole('status')).toContainText('Tüm site ayarları silinecek');
+    await form.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(form.getByRole('button', { name: 'Vazgeç' })).toHaveCount(0);
     expect(api.requests).not.toContain('DELETE /admin/settings');
 
-    page.once('dialog', (dialog) => void dialog.accept());
     await form.getByRole('button', { name: 'Varsayılana dön' }).click();
+    await form.getByRole('button', { name: 'Evet, sıfırla' }).click();
     await expect(page.getByText('Ayarlar varsayılana döndürüldü.')).toBeVisible();
     await expect(form.getByLabel('Başlık')).toHaveValue('Üç kalem,');
     expect(api.requests).toContain('DELETE /admin/settings');
+    expect(dialogs).toEqual([]);
   });
 
   test('kullanıcı hesabı ayar uçlarını hiç çağırmaz', async ({ page, api }) => {
@@ -157,6 +169,11 @@ test.describe('F4B dilim 3: erişilebilirlik (gerçek tarayıcı, renk kontrast�
     await form.getByLabel('Düğme rengi').fill('#ffcc00');
     await form.getByRole('button', { name: 'Kaydet' }).click();
     await expect(page.getByRole('alert')).toContainText('okunmuyor');
+    await expectNoA11yViolations(page);
+
+    // Sıfırlama onayı (sayfa içi) de erişilebilir olmalı.
+    await form.getByRole('button', { name: 'Varsayılana dön' }).click();
+    await expect(form.getByRole('status')).toContainText('Tüm site ayarları silinecek');
     await expectNoA11yViolations(page);
   });
 });
