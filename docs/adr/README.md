@@ -21,3 +21,4 @@ Her önemli teknik karar burada kısa bir kayıtla tutulur: **bağlam, karar, so
 | 0015 | [Site ayarları: ana sayfa metinleri ve iki renk](0015-site-ayarlari.md) | Kabul    |
 | 0016 | [Rubrik çöp kutusu: silinen kayıt veritabanında kalır](0016-rubrik-cop-kutusu.md) | Kabul    |
 | 0017 | [Toplu iş işçisi sunucu içinde çalışır](0017-sunucu-ici-is-isci.md) | Kabul    |
+| 0018 | [Açılışta tohum ve demo verisi](0018-acilista-tohum-ve-demo-verisi.md) | Kabul    |

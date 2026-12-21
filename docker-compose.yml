@@ -18,8 +18,9 @@ services:
       TZ: Europe/Istanbul
     command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
     ports:
-      # Yalnızca yerel makineden erişilir, ağa açılmaz.
-      - '127.0.0.1:3307:3306'
+      # Yalnızca yerel makineden erişilir, ağa açılmaz. Windows bazı port aralıklarını (3307–3406 gibi) kendisi
+      # ayırabilir ve "ports are not available" hatası verir: .env içinde DB_HOST_PORT=13307 gibi başka bir port yazın.
+      - '127.0.0.1:${DB_HOST_PORT:-3307}:3306'
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
@@ -47,6 +48,8 @@ services:
       TRUST_PROXY: '1'
       # Kapsayıcı içinde veritabanı, "db" servis adıyla bulunur (.env'deki DATABASE_URL'in üzerine yazılır).
       DATABASE_URL: mysql://yz_app:${MYSQL_PASSWORD:-yz_dev_password}@db:3306/yz_edebi
+      # 1: açılışta demo verisi (30 metin, hakem puanları; taslak rubrikle GEÇİCİ sonuçlar) yüklenir. Boş site için 0.
+      DEMO_VERI: ${DEMO_VERI:-1}
     ports:
       - '3000:3000'
     healthcheck:

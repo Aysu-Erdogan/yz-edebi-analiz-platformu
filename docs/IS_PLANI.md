@@ -475,8 +475,8 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 - [ ] Gayriresmî kullanılabilirlik denemesi (veri toplamadan, kişisel veri olmadan; kayıtlı katılımcı verisi gerekiyorsa etik açısından danışmana sorun). _(Hazırlık yapıldı, 21 Ara 2026, dilim 5E: [docs/KULLANILABILIRLIK_DENEMESI.md](KULLANILABILIRLIK_DENEMESI.md): kurallar, 6 görev, gözlem şablonu, bulguların hata listesine işlenmesi, danışman mesajı taslağı. **Deneme henüz yapılmadı;** sizde: 3–5 katılımcı, önerilen takvim 22–28 Ara deneme, 29 Ara–5 Oca düzeltme. Madde, belgedeki "Sonuç" bölümü doldurulunca `[x]` olur.)_
 
 ### F6 — Dağıtım ve belgeler (H14)
-- [ ] Dockerfile (backend, frontend), `docker compose up` ile tam kurulum, demo veri.
-- [ ] Barındırma (Render/Railway/Fly.io ya da okul sunucusu) ve ortam değişkenleri.
+- [x] Dockerfile (backend, frontend), `docker compose up` ile tam kurulum, demo veri. _6A (21 Ara 2026, ADR 0018): açılışta tohum + demo verisi (30 metin, 99 puan) ve kapsayıcıda yönetici komutları. Boş Docker'da temiz `docker compose up --build` denendi: 6 migration, tohum ve demo yüklendi, üç kapsayıcı sağlıklı, arayüz üzerinden 3 rubrik ve 30 metin okundu, yeniden başlatmada yinelenmedi. Windows 3307'yi ayırmıştı: `DB_HOST_PORT` ile değiştirilebilir yapıldı._
+- [ ] Barındırma (Render/Railway/Fly.io ya da okul sunucusu) ve ortam değişkenleri. _Bilerek ertelendi: site şimdilik canlıya alınmıyor (yerel/demo, GitHub portföyü); canlıya alınırken parola alt sınırı 12'ye döner ve parolalar değişir._
 - [ ] README (kurulum, kullanım), mimari belge, ER şeması, OpenAPI, ADR'ler.
 - [ ] Kullanıcı kılavuzu (ekran görüntülü), yönetici kılavuzu (rubrik değiştirme).
 - [ ] Test raporu (senaryo matrisi + sonuçlar + kapsam).

@@ -9,7 +9,7 @@ Sistem hem bitirme jürisi hem TÜBİTAK hakemi için çalıştırılabilir ve *
 ## Karar
 
 - Birincil teslim: `docker compose up --build` ile MySQL + backend + frontend (nginx) birlikte kalkar.
-- Backend kapsayıcısı açılışta `prisma migrate deploy` çalıştırır, başarısızsa sunucu açılmaz.
+- Backend kapsayıcısı açılışta `prisma migrate deploy` çalıştırır, başarısızsa sunucu açılmaz. _(Güncelleme 21 Ara 2026, ADR 0018: ardından tohum ve isteğe bağlı demo verisi de yüklenir.)_
 - Çevrimiçi demo aynı Compose dosyasıyla tek bir sunucuda çalıştırılır.
 - CI, Compose'u kurup arayüz üzerinden `/api/v1/health` çağrısıyla uçtan uca doğrular.
 

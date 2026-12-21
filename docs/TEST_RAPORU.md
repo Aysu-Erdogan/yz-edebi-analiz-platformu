@@ -126,6 +126,7 @@ Planın "yazma uçları" ifadesi için sunucudaki tüm POST, PUT ve DELETE uçla
 | E4 | Site ayarları: renk kontrastı yetersizse reddedilir, sıfırlama | contrast.test.ts, settings.service.test.ts, settings.routes.test.ts, src/lib/contrast.test.ts, e2e/settings.spec.ts | geçti |
 | E5 | Rubrik yükleme, etkinleştirme ve çöp kutusu (silinen kayıt veritabanında kalır, ADR 0016) | rubric.service.test.ts, rubrics.routes.test.ts, e2e/rubric-admin.spec.ts, e2e/rubric-trash.spec.ts | geçti |
 | E6 | Yönetici toplu üretim: plan çağrı yapmaz, bütçe zorunlu, bitmemiş iş varken 409, hakem yazar olamaz (ADR 0011, 0017) | job.service.test.ts, admin-jobs.routes.test.ts, job.mysql.test.ts, job-runner.test.ts, e2e/batch-jobs.spec.ts | geçti |
+| E7 | Açılışta tohum ve demo verisi: gidiş-dönüş (yükle, dışa aktar, dosyayla aynı), tekrar çalıştırmada yinelenmez, eksik model/şablon/rubrikte hiçbir şey yazılmaz, elle girilen ve başarısız kayıtlar dışarıda, dosya rubrik ve model tohumuyla tutarlı (ADR 0018) | demo-data.test.ts, demo-data.mysql.test.ts, demo-file.test.ts | geçti |
 
 ## T38 ölçümü
 
