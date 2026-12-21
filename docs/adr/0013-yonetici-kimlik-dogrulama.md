@@ -35,7 +35,7 @@ F4'e kadar tüm uçlar herkese açıktı; yazan ve ücretli çağrı yapan uçla
 - **HTTPS yok (yerel demo):** `Secure` yalnızca TLS arkasında eklenir; düz HTTP'de çerez ağda okunabilir. Platform yayınlanmayacağı için kabul edildi; yayınlanırsa TLS zorunlu.
 - **Hız sınırı sayacı bellekte** ve `TRUST_PROXY=1` iken Compose'ta backend portu (3000) doğrudan açık: nginx atlanıp `X-Forwarded-For` uydurulabilir (PR 18 notu).
 - **`SESSION_SECRET` tanımsızken** her yeniden başlatma girişi düşürür; geliştirmede küçük bir rahatsızlık.
-- **Gizli parola istemi** (`scripts/admin.ts`) otomatik testle çalıştırılmadı; mantığı (`admin-cli.ts`) sahte girdiyle test edildi. İlk gerçek hesap açılırken elle denenir **[TODO]**.
+- **Gizli parola istemi** (`scripts/admin.ts`) otomatik testle çalıştırılmadı; mantığı (`admin-cli.ts`) sahte girdiyle test edildi. İlk gerçek hesap açılırken elle denendi (20 Aralık 2026): hesaplar bu istemle açıldı, giriş çalıştı.
 - **F4B dilim 1** `member` rolünü ve ücretli uçlardaki giriş zorunluluğunu getirdi (madde 9; hesaplar yine komutla açılır, kayıt ucu yok). **F8 (halka açık üyelik)** hesap kapatma ve kayıt akışını ekler. "Kullanıcı her istekte okunur" tasarımı hesap kapatmayı destekler.
 - **Oturum 8 saatte biterse** açık bir Karşılaştır formunda ilk ücretli istek 401 alır ve sunucunun mesajı hata kartında görünür; form silinmez ama otomatik giriş sayfasına yönlendirme yok **[TODO]**.
 - **Parola unutulursa** (dilim 1'de parola değiştirme komutu yok): hesap veritabanından silinip komutla yeniden açılır. Gerekirse küçük bir `sifre` komutu eklenir.

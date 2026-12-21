@@ -37,6 +37,8 @@ describe('Üretim ve Kütüphane sayfası', () => {
       screen.getByRole('heading', { level: 1, name: 'Üretim ve Kütüphane' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Metinler yükleniyor');
+    // Toplu üretim 4B-2'den beri panelden yapılır; sayfa yalnızca komut satırını söylemesin.
+    expect(screen.getByText(/Yönetim sayfasındaki Toplu üretim kartından/)).toBeInTheDocument();
     expect(screen.getByText(/npm run batch -- uret/)).toBeInTheDocument();
     expect(screen.getByText(/gerçek \(ücretli\) üretimi başlatır/)).toBeInTheDocument();
   });

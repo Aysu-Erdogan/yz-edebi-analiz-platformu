@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ScrollRegion } from '../../components/ScrollRegion';
 import { ApiError, apiRequest } from '../../lib/api';
+import { genreLabel } from '../analytics/data';
 import { CreditForm } from './CreditForm';
 import {
   isUsageSummary,
@@ -23,10 +24,12 @@ function GroupTable({
   caption,
   head,
   groups,
+  label = (key) => key,
 }: {
   caption: string;
   head: string;
   groups: UsageGroup[];
+  label?: (key: string) => string;
 }) {
   return (
     <ScrollRegion label={caption}>
@@ -46,7 +49,7 @@ function GroupTable({
         <tbody>
           {groups.map((g) => (
             <tr key={g.key}>
-              <th scope="row">{g.key}</th>
+              <th scope="row">{label(g.key)}</th>
               <td className="num">{g.calls}</td>
               <td className="num">{usd(g.costUsd)}</td>
             </tr>
@@ -151,7 +154,12 @@ export function UsagePanel() {
 
           {data.totals.calls > 0 && (
             <div className="grid gap-6 lg:grid-cols-3">
-              <GroupTable caption="Türe göre çağrı ve harcama" head="Tür" groups={data.byGenre} />
+              <GroupTable
+                caption="Türe göre çağrı ve harcama"
+                head="Tür"
+                groups={data.byGenre}
+                label={genreLabel}
+              />
               <GroupTable
                 caption="Modele göre çağrı ve harcama"
                 head="Model"

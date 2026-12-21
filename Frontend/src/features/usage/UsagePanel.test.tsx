@@ -52,7 +52,10 @@ describe('yönetim paneli: kullanım defteri özeti (F4B dilim 2A)', () => {
     expect(within(quiet).getByText('-')).toBeInTheDocument();
     expect(within(users).getByText('Yönetici')).toBeInTheDocument();
 
-    expect(screen.getByRole('table', { name: /Türe göre/ })).toHaveTextContent('siir');
+    // Tür anahtarı ("siir") değil okunur ad görünür.
+    const byGenre = screen.getByRole('table', { name: /Türe göre/ });
+    expect(byGenre).toHaveTextContent('Şiir');
+    expect(byGenre).not.toHaveTextContent('siir');
     expect(screen.getByRole('table', { name: /Modele göre/ })).toHaveTextContent(
       'anthropic/Claude Sonnet 5.5',
     );
