@@ -5,8 +5,9 @@ info:
   description: |
     Üretken yapay zekâ modellerinin Türkçe edebi metinlerini rubrik temelli üreten, puanlayan ve karşılaştıran API.
 
-    **Durum:** Bu belge hedef sözleşmedir (F0 taslağı). Her uçta `x-status` alanı vardır:
-    `implemented` (kodda çalışıyor) ya da `planned` (ilgili fazda yazılacak).
+    **Durum:** Bu belge çalışan sunucunun sözleşmesidir: burada yazan her uç kodda bağlıdır, koddaki her uç burada
+    yazar. Bir test (`Backend/tests/openapi-routes.test.ts`) ikisinin ayrışmasını yakalar. Henüz yazılmamış uçlar
+    belgeye girmez.
 
     **Zarf:** Tüm yanıtlar `{ success: true, data }` ya da `{ success: false, error }` biçimindedir.
     Hata kodları sabittir ve istemci bunlara göre davranabilir.
@@ -39,7 +40,6 @@ paths:
       tags: [Sistem]
       summary: Sağlık kontrolü
       description: Süreç ve veritabanı durumu. Veritabanı yanıt vermezse 503 döner.
-      x-status: implemented
       operationId: getHealth
       responses:
         '200':
@@ -55,32 +55,10 @@ paths:
         '503':
           $ref: '#/components/responses/Error'
 
-  /models:
-    get:
-      tags: [Sistem]
-      summary: Yapılandırılmış YZ modelleri
-      description: Anahtarı tanımlı olan sağlayıcıların aktif modelleri.
-      x-status: planned
-      operationId: listModels
-      responses:
-        '200':
-          description: Model listesi
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessEnvelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items: { $ref: '#/components/schemas/ProviderModel' }
-
   /rubrics:
     get:
       tags: [Rubrik]
       summary: Rubrikleri listele
-      x-status: planned
       operationId: listRubrics
       parameters:
         - name: genre
@@ -106,7 +84,6 @@ paths:
     get:
       tags: [Rubrik]
       summary: Rubrik ayrıntısı (kriterler ve düzeyler)
-      x-status: planned
       operationId: getRubric
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -134,7 +111,6 @@ paths:
         hata varsa yeni sürüm adıyla yüklenir (ya da rubrik çöpe atılır, bkz. `DELETE /admin/rubrics/{id}`).
         Çöpteki ya da kalıcı silinmiş rubriğin tür+sürüm adı da doludur (409). YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403.
         Önbelleğe alınmaz.
-      x-status: implemented
       operationId: importRubric
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -169,7 +145,6 @@ paths:
         Aynı türdeki önceki etkin rubrik arşivlenir; arşivdeki bir rubrik de yeniden etkinleştirilebilir (geri alma).
         Sonraki puanlamalar etkinleşen rubrikle yapılır; eski sonuçlar kendi rubrik sürümüyle kalır. YALNIZCA
         YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: activateRubric
       security: [{ cookieAuth: [] }]
       parameters:
@@ -200,7 +175,6 @@ paths:
       description: |
         Çöpteki rubrikler, kalıcı silinme anı yakın olan önce. Kalıcı silinmişler (`alive` false) listede yoktur.
         YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz. ADR 0016.
-      x-status: implemented
       operationId: listTrashedRubrics
       security: [{ cookieAuth: [] }]
       responses:
@@ -230,7 +204,6 @@ paths:
         (`alive` false) yapar ama veritabanından silmez. ETKİN ya da bir değerlendirmede KULLANILMIŞ rubrik
         atılamaz (409); zaten çöpteki de (409). Olmayan ya da kalıcı silinmiş rubrik 404. YALNIZCA YÖNETİCİ
         (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz. ADR 0016.
-      x-status: implemented
       operationId: trashRubric
       security: [{ cookieAuth: [] }]
       parameters:
@@ -264,7 +237,6 @@ paths:
         Çöpteki rubrik yeniden görünür olur (durumu ve içeriği değişmemiştir). Çöpte değilse 409; kalıcı silinmiş
         ya da olmayan rubrik 404 (kalıcı silinmişi yalnızca koda müdahale geri getirir). YALNIZCA YÖNETİCİ
         (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz. ADR 0016.
-      x-status: implemented
       operationId: restoreRubric
       security: [{ cookieAuth: [] }]
       parameters:
@@ -291,75 +263,6 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
 
-  /generations:
-    post:
-      tags: [Üretim]
-      summary: Toplu üretim (ve isteğe bağlı puanlama) işi başlat
-      description: Model, tür ve tema kombinasyonları için iş oluşturur. İş arka planda çalışır.
-      x-status: planned
-      operationId: createGenerationJob
-      security: [{ cookieAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/GenerationRequest' }
-      responses:
-        '202':
-          description: İş kuyruğa alındı
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessEnvelope'
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          jobId: { type: integer }
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '429':
-          $ref: '#/components/responses/Error'
-    get:
-      tags: [Üretim]
-      summary: Üretimleri listele
-      x-status: planned
-      operationId: listGenerations
-      parameters:
-        - { name: genre, in: query, schema: { $ref: '#/components/schemas/Genre' } }
-        - { name: theme, in: query, schema: { type: string } }
-        - { name: status, in: query, schema: { $ref: '#/components/schemas/RunStatus' } }
-        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
-        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
-      responses:
-        '200':
-          description: Üretim listesi
-  /jobs/{id}:
-    get:
-      tags: [Üretim]
-      summary: İş durumu ve ilerleme
-      x-status: planned
-      operationId: getJob
-      parameters:
-        - $ref: '#/components/parameters/Id'
-      responses:
-        '200':
-          description: İş
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessEnvelope'
-                  - type: object
-                    properties:
-                      data: { $ref: '#/components/schemas/Job' }
-        '404':
-          $ref: '#/components/responses/Error'
-
   /texts:
     get:
       tags: [Üretim]
@@ -368,7 +271,6 @@ paths:
         Süzgece uyan metinleri kimliğe göre artan sırada, **gövdesiz özet** olarak verir (sözcük sayısı ve ilk
         160 karakter); gövde ve puanlamalar `GET /texts/{id}` ucundadır. Yalnızca okur; yönetici girişi
         (F4) gelene kadar herkese açıktır.
-      x-status: implemented
       operationId: listTexts
       parameters:
         - { name: genre, in: query, schema: { $ref: '#/components/schemas/Genre' } }
@@ -408,29 +310,6 @@ paths:
                             succeededEvaluations: { type: integer, description: Başarılı puanlama sayısı (tüm hakemler, tekrarlar dahil) }
         '400':
           $ref: '#/components/responses/Error'
-    post:
-      tags: [Üretim]
-      summary: Elle metin ekle
-      x-status: planned
-      operationId: createText
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [genre, theme, body]
-              properties:
-                genre: { $ref: '#/components/schemas/Genre' }
-                theme: { type: string, maxLength: 32 }
-                body: { type: string, minLength: 1, maxLength: 20000 }
-                label: { type: string, maxLength: 128, description: Model etiketi (ör. ChatGPT) }
-      responses:
-        '201':
-          description: Oluşturuldu
-        '400':
-          $ref: '#/components/responses/Error'
-
   /texts/{id}:
     get:
       tags: [Üretim]
@@ -439,7 +318,6 @@ paths:
         Puanlamalar kimliğe göre sıralıdır; her birinde hakem, rubrik ve komut sürümü, tekrar no, durum ve
         kriter puanları (rubrik sırasıyla, kriter adı ve gerekçesiyle) bulunur. Başarısız puanlamada puan
         satırı yoktur, `error` doludur. Elle girilen metinde `author` ve `generation` boştur.
-      x-status: implemented
       operationId: getText
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -508,40 +386,6 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
 
-  /evaluations:
-    post:
-      tags: [Değerlendirme]
-      summary: Metin(leri) rubrikle puanla
-      description: |
-        Yargıç model metni kör (model adı verilmeden) puanlar. Geçersiz çıktı bir kez yeniden denenir,
-        yine geçersizse kayıt `failed` olur. Uydurma puan yazılmaz.
-      x-status: planned
-      operationId: createEvaluation
-      security: [{ cookieAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/EvaluationRequest' }
-      responses:
-        '202':
-          description: İş kuyruğa alındı
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-    get:
-      tags: [Değerlendirme]
-      summary: Değerlendirmeleri listele
-      x-status: planned
-      operationId: listEvaluations
-      parameters:
-        - { name: textId, in: query, schema: { type: integer } }
-        - { name: rubricId, in: query, schema: { type: integer } }
-        - { name: status, in: query, schema: { $ref: '#/components/schemas/RunStatus' } }
-      responses:
-        '200':
-          description: Değerlendirme listesi
   /generations/preview:
     post:
       tags: [Üretim]
@@ -557,7 +401,6 @@ paths:
         KREDİ: çağrıdan önce kullanıcının bakiyesinden tahmini en yüksek maliyet kadar rezerv ayrılır; bakiye
         yetmezse 402 `INSUFFICIENT_CREDIT` ve sağlayıcı çağrılmaz. Çağrı bitince gerçek maliyet düşülür, fark iade
         edilir; çağrı hata verirse rezerv tamamen iade edilir.
-      x-status: implemented
       operationId: previewGeneration
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -617,7 +460,6 @@ paths:
         maliyeti düşülür, fark iade edilir; hiçbir metin puanlanamazsa rezerv tamamen iade edilir.
         Biri puanlanamazsa o öğe `failed` döner, diğerlerinin sonucu korunur.
         Hakem, sağlayıcı anahtarı ya da etkin rubrik yoksa hiçbir kayıt açılmadan 503 / 404 döner.
-      x-status: implemented
       operationId: compareTexts
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -715,15 +557,6 @@ paths:
         '503':
           $ref: '#/components/responses/Error'
 
-  /analytics/summary:
-    get:
-      tags: [Analiz]
-      summary: Model, tür ve tema bazında betimsel özet
-      x-status: planned
-      operationId: getAnalyticsSummary
-      responses:
-        '200':
-          description: Özet
   /analytics/stats:
     get:
       tags: [Analiz]
@@ -734,7 +567,6 @@ paths:
         Kruskal-Wallis ve ikili Mann-Whitney sonuçlarını (Holm düzeltmeli, Cliff δ), `profiller`
         radar grafiği için türe göre yazar başına kriter ortalamalarını verir. Eşik ya da
         "anlamlı" yargısı yoktur, ham değerler döner.
-      x-status: implemented
       operationId: getAnalyticsStats
       parameters:
         - name: tema
@@ -757,7 +589,6 @@ paths:
         Dosya olarak iner (`puanlar.csv` ya da `puanlar.json`). CSV UTF-8 BOM ile, kriter başına bir
         satır; JSON metin ve hakem gerekçeleriyle tam kayıt. Her kayıtta rubrik notu (taslak uyarısı)
         bulunur. Başarılı yanıt zarfsızdır (dosya gövdesi).
-      x-status: implemented
       operationId: exportData
       parameters:
         - name: format
@@ -782,7 +613,6 @@ paths:
         arkasında `Secure`). Yanlış e-posta ve yanlış parola aynı 401 yanıtını verir. İstemci başına 15 dakikada
         10 BAŞARISIZ denemeden sonra 429 `RATE_LIMITED` (başarılı girişler sayılmaz). Hesaplar yalnızca
         `npm run admin -- olustur --eposta <e-posta> --rol <member|admin>` ile açılır; kayıt ucu yoktur (ADR 0013).
-      x-status: implemented
       operationId: login
       requestBody:
         required: true
@@ -818,7 +648,6 @@ paths:
       description: |
         Çerez silinir. Belirteç sunucuda tutulmadığı için çalınmış bir çerez süresi bitene kadar geçerli kalır
         (ADR 0013).
-      x-status: implemented
       operationId: logout
       responses:
         '200':
@@ -828,7 +657,6 @@ paths:
       tags: [Kimlik]
       summary: Oturumdaki kullanıcı
       description: Çerezdeki oturum geçerliyse ve kullanıcı hâlâ kayıtlıysa kullanıcıyı verir.
-      x-status: implemented
       operationId: getMe
       security: [{ cookieAuth: [] }]
       responses:
@@ -852,7 +680,6 @@ paths:
         Ücretli çağrıların (Karşılaştır, Yazdır) özeti: kullanıcı başına çağrı sayısı ve tahmini harcama, tür, model ve
         gün (UTC) dağılımı. YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Dolar değerleri tahmindir,
         fatura değildir; maliyeti ölçülemeyen çağrı 0 sayılır. Parola özeti yanıta girmez. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: getAdminUsage
       security: [{ cookieAuth: [] }]
       responses:
@@ -906,7 +733,6 @@ paths:
         dolardır). Tek seferde en çok 1000 dolar; tutar sıfır olamaz. Geri alınacak tutar bakiyeden büyükse 409
         `CONFLICT`. YALNIZCA YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Hesap yoksa 404. Yanıt yeni
         bakiyeyi verir. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: adjustUserCredit
       security: [{ cookieAuth: [] }]
       parameters:
@@ -956,7 +782,6 @@ paths:
         Türler ve açık yazar modelleri (anthropic, openai, google; hakem DeepSeek listelenmez, ADR 0011). Her modelde fiyatı olup olmadığı (`priced`) ve sağlayıcının API anahtarının tanımlı
         olup olmadığı (`available`) bulunur; ikisi de olmadan o model işe alınamaz. YALNIZCA YÖNETİCİ (`cookieAuth`):
         girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: getJobOptions
       security: [{ cookieAuth: [] }]
       responses:
@@ -982,7 +807,6 @@ paths:
         Terminaldeki "plan" adımının aynısı: kaç öğe, sağlayıcı şeritleri, tahmini süre ve en kötü durum maliyeti.
         Sağlayıcıya GİTMEZ, hiçbir kayıt yazmaz. `blockers` doluysa iş başlatılamaz (bütçe verilmemiş, fiyatsız model,
         API anahtarı yok, bitmemiş iş var). Kapalı ya da olmayan model 400. YALNIZCA YÖNETİCİ (`cookieAuth`).
-      x-status: implemented
       operationId: planGenerateJob
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -1017,7 +841,6 @@ paths:
         varken 409 `CONFLICT`; başka engel (bütçe yok, fiyatsız model, API anahtarı yok) 400 `VALIDATION_ERROR`
         (`details.blockers`). Araştırma verisidir: kullanıcı kredisinden ve kullanım defterinden düşmez. YALNIZCA
         YÖNETİCİ (`cookieAuth`).
-      x-status: implemented
       operationId: startGenerateJob
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -1052,7 +875,6 @@ paths:
         En son eklenen 20 iş, en yenisi önce (terminalden eklenenler de dahil). İş parametreleri (`payload`)
         gösterilmez. İlerleme çubuğu için `done + failed` / `total` kullanılır; arayüz birkaç saniyede bir yoklar.
         YALNIZCA YÖNETİCİ (`cookieAuth`). Önbelleğe alınmaz.
-      x-status: implemented
       operationId: listJobs
       security: [{ cookieAuth: [] }]
       responses:
@@ -1077,7 +899,6 @@ paths:
       tags: [Yönetim]
       summary: Tek işin durumu
       description: YALNIZCA YÖNETİCİ (`cookieAuth`). İş yoksa 404; kimlik sayı değilse 400. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: getJob
       security: [{ cookieAuth: [] }]
       parameters:
@@ -1111,7 +932,6 @@ paths:
         önce okur. Yanıtta yalnızca altı ayar anahtarı bulunabilir ve yalnızca varsayılandan farklı olanlar
         gelir; hiç ayar yoksa `settings` boş nesnedir (arayüz bugünkü varsayılanları kullanır). `Cache-Control:
         no-cache`: tarayıcı her seferinde doğrular.
-      x-status: implemented
       operationId: getSiteSettings
       responses:
         '200':
@@ -1138,7 +958,6 @@ paths:
         satır sonu, `#rrggbb` olmayan renk ya da düğme rengi beyaz yazıyla, vurgu rengi koyu yazıyla 4,5:1'den
         düşük kontrast) 400 `VALIDATION_ERROR` döner ve hiçbir şey yazılmaz. Metin düz metindir. YALNIZCA
         YÖNETİCİ (`cookieAuth`): girişsiz 401, kullanıcı 403. Yanıt ayarların yeni hâlidir. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: updateSiteSettings
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -1184,7 +1003,6 @@ paths:
       description: |
         Kaydedilmiş tüm ayarları siler; site bugünkü varsayılan metin ve renklerine döner. YALNIZCA YÖNETİCİ
         (`cookieAuth`): girişsiz 401, kullanıcı 403. Önbelleğe alınmaz.
-      x-status: implemented
       operationId: resetSiteSettings
       security: [{ cookieAuth: [] }]
       responses:
@@ -1404,17 +1222,6 @@ components:
     RubricStatus:
       type: string
       enum: [draft, active, archived]
-    RunStatus:
-      type: string
-      enum: [pending, running, succeeded, failed]
-    ProviderModel:
-      type: object
-      properties:
-        id: { type: integer }
-        provider: { type: string, enum: [openai, anthropic, google, mock] }
-        modelId: { type: string }
-        displayName: { type: string }
-        active: { type: boolean }
     RubricLevel:
       type: object
       required: [score, descriptor]
@@ -1460,47 +1267,3 @@ components:
             alive: { type: boolean, description: 'false = çöpte süresi dolup kalıcı silinmiş (herkese gizli; satır veritabanında kalır)' }
             trashedAt: { type: [string, 'null'], format: date-time, description: 'Çöpe atıldığı an; çöpte değilse null' }
             purgeAt: { type: [string, 'null'], format: date-time, description: 'Çöpteyken kalıcı silinme anı; çöpte değilse null' }
-    GenerationRequest:
-      type: object
-      required: [modelIds, genres, themes]
-      properties:
-        modelIds:
-          type: array
-          items: { type: integer }
-          minItems: 1
-        genres:
-          type: array
-          items: { $ref: '#/components/schemas/Genre' }
-          minItems: 1
-        themes:
-          type: array
-          items: { type: string }
-          minItems: 1
-        replicates: { type: integer, minimum: 1, maximum: 10, default: 1 }
-        evaluate: { type: boolean, default: true, description: Üretimden sonra puanla }
-        judgeModelIds:
-          type: array
-          items: { type: integer }
-        experimentName: { type: string }
-        dryRun:
-          type: boolean
-          default: false
-          description: Çağrı yapmadan tahmini token ve maliyeti döndürür.
-    EvaluationRequest:
-      type: object
-      required: [textIds, rubricId, judgeModelIds]
-      properties:
-        textIds: { type: array, items: { type: integer }, minItems: 1 }
-        rubricId: { type: integer }
-        judgeModelIds: { type: array, items: { type: integer }, minItems: 1 }
-        replicates: { type: integer, minimum: 1, maximum: 5, default: 1 }
-    Job:
-      type: object
-      properties:
-        id: { type: integer }
-        type: { type: string }
-        status: { $ref: '#/components/schemas/RunStatus' }
-        total: { type: integer }
-        done: { type: integer }
-        failed: { type: integer }
-        error: { type: [string, 'null'] }

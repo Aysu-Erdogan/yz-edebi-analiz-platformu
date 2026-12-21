@@ -24,12 +24,14 @@ erDiagram
         string display_name
         boolean active
         json default_params
+        datetime created_at
     }
     PROMPT_TEMPLATES {
         int id PK
         enum kind "generate | judge"
         string version
         longtext body
+        datetime created_at
     }
     RUBRICS {
         int id PK
@@ -43,6 +45,7 @@ erDiagram
         boolean alive "1 görünür, 0 kalıcı silinmiş (satır kalır)"
         datetime trashed_at "çöpe atıldığı an"
         datetime purge_at "çöpte kalıcı silinme anı"
+        datetime created_at
     }
     RUBRIC_CRITERIA {
         int id PK
@@ -63,6 +66,8 @@ erDiagram
         int id PK
         string name
         json config
+        text description
+        datetime created_at
     }
     GENERATIONS {
         int id PK
@@ -78,6 +83,8 @@ erDiagram
         int input_tokens
         int output_tokens
         int latency_ms
+        datetime created_at
+        datetime completed_at
     }
     TEXTS {
         int id PK
@@ -87,6 +94,7 @@ erDiagram
         enum source "generated | manual"
         string label
         int generation_id FK
+        datetime created_at
     }
     EVALUATIONS {
         int id PK
@@ -100,6 +108,7 @@ erDiagram
         text error
         float total_score
         json raw_response
+        datetime created_at
     }
     EVALUATION_SCORES {
         int id PK
@@ -119,12 +128,16 @@ erDiagram
         json result
         text error
         int attempts
+        datetime created_at
+        datetime started_at
+        datetime finished_at
     }
     USERS {
         int id PK
         string email UK
         string password_hash
         enum role "admin, member"
+        datetime created_at
     }
     USAGE_EVENTS {
         int id PK

@@ -8,11 +8,11 @@ Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test say
 |---|---|
 | Senaryo sayısı | 38 (37 otomatik, 1 elle ölçüm: T38) |
 | Öncelikli (P1) 28 senaryo | hepsi otomatik, hepsi geçti |
-| Backend | 85 dosya, **1 004 test**, 0 atlanan, hepsi geçti; satır kapsamı **%98,89** (5B ölçümü; 5C'de yalnız `scripts/` altına komut ve test eklendi, `src/` değişmedi) |
+| Backend | 90 dosya, **1 034 test**, 0 atlanan, hepsi geçti (21 Ara, F6 6B-1); satır kapsamı **%98,89** (5B ölçümü; sonrasında `src/` altına yalnızca tohum ve demo kodu, testleriyle birlikte, eklendi: kapsam yeniden ölçülmedi) |
 | Altın küme (gerçek hakem, 45 çağrı) | 3 türün 3'ü ölçütleri sağladı, bkz. Altın küme |
 | Frontend (birim ve bileşen) | 30 dosya, **271 test**, hepsi geçti; satır kapsamı **%60,61** (dış kaynaklı `TechText.tsx` hariç %94,8, bkz. Kapsam) |
 | Tarayıcı (Playwright, sahte API) | **88 test**, hepsi geçti (20 Aralık koşumu; 5B'de tarayıcı testlerine dokunulmadı) |
-| Ek senaryolar (E1–E6) | 6 satır, hepsi otomatik, hepsi geçti |
+| Ek senaryolar (E1–E8) | 8 satır, hepsi otomatik, hepsi geçti |
 
 Koşum: 20–21 Aralık 2026, yerel (Windows, Docker'daki MySQL test veritabanı). Aynı testler her PR'da GitHub Actions'ta da koşar (Backend, Frontend, biçim, Docker Compose, Playwright).
 
@@ -127,6 +127,7 @@ Planın "yazma uçları" ifadesi için sunucudaki tüm POST, PUT ve DELETE uçla
 | E5 | Rubrik yükleme, etkinleştirme ve çöp kutusu (silinen kayıt veritabanında kalır, ADR 0016) | rubric.service.test.ts, rubrics.routes.test.ts, e2e/rubric-admin.spec.ts, e2e/rubric-trash.spec.ts | geçti |
 | E6 | Yönetici toplu üretim: plan çağrı yapmaz, bütçe zorunlu, bitmemiş iş varken 409, hakem yazar olamaz (ADR 0011, 0017) | job.service.test.ts, admin-jobs.routes.test.ts, job.mysql.test.ts, job-runner.test.ts, e2e/batch-jobs.spec.ts | geçti |
 | E7 | Açılışta tohum ve demo verisi: gidiş-dönüş (yükle, dışa aktar, dosyayla aynı), tekrar çalıştırmada yinelenmez, eksik model/şablon/rubrikte hiçbir şey yazılmaz, elle girilen ve başarısız kayıtlar dışarıda, dosya rubrik ve model tohumuyla tutarlı (ADR 0018) | demo-data.test.ts, demo-data.mysql.test.ts, demo-file.test.ts | geçti |
+| E8 | Belge-kod tutarlılığı: OpenAPI'deki yollar sunucudaki yollarla birebir aynı (404 veren ya da belgesiz uç yok), aynı bileşen adı iki kez tanımlanmaz; ER diyagramının tabloları ve sütunları Prisma şemasıyla birebir aynı | openapi-routes.test.ts, er-schema.test.ts | geçti |
 
 ## T38 ölçümü
 
