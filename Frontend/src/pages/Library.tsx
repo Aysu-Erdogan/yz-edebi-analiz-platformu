@@ -51,7 +51,9 @@ export function Library() {
           Üretim
         </h2>
         <p className="mt-2 max-w-3xl">
-          Metin üretimi şu an komut satırından yapılır:{' '}
+          Toplu üretim, yönetici girişiyle Yönetim sayfasındaki Toplu üretim kartından yapılır: önce
+          plan ve tahmini maliyet gösterilir, siz başlatmadan çağrı yapılmaz. Komut satırı da
+          çalışır (sunucu kapalıyken):{' '}
           <code className="bg-soft rounded px-1.5 py-0.5">npm run batch -- uret …</code> önce
           yalnızca planı ve tahmini maliyeti gösterir,{' '}
           <code className="bg-soft rounded px-1.5 py-0.5">--calistir</code> ile gerçek (ücretli)
