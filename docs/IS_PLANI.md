@@ -477,9 +477,9 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 ### F6 — Dağıtım ve belgeler (H14)
 - [x] Dockerfile (backend, frontend), `docker compose up` ile tam kurulum, demo veri. _6A (21 Ara 2026, ADR 0018): açılışta tohum + demo verisi (30 metin, 99 puan) ve kapsayıcıda yönetici komutları. Boş Docker'da temiz `docker compose up --build` denendi: 6 migration, tohum ve demo yüklendi, üç kapsayıcı sağlıklı, arayüz üzerinden 3 rubrik ve 30 metin okundu, yeniden başlatmada yinelenmedi. Windows 3307'yi ayırmıştı: `DB_HOST_PORT` ile değiştirilebilir yapıldı._
 - [ ] Barındırma (Render/Railway/Fly.io ya da okul sunucusu) ve ortam değişkenleri. _Bilerek ertelendi: site şimdilik canlıya alınmıyor (yerel/demo, GitHub portföyü); canlıya alınırken parola alt sınırı 12'ye döner ve parolalar değişir._
-- [ ] README (kurulum, kullanım), mimari belge, ER şeması, OpenAPI, ADR'ler.
+- [x] README (kurulum, kullanım), mimari belge, ER şeması, OpenAPI, ADR'ler. _6B-1 (21 Ara 2026): OpenAPI çalışan uçlara indirildi (8 olmayan uç çıkarıldı, çift `Job` tanımı düzeltildi), ER şemayla alan alan eşlendi (12 eksik alan), UML son hale getirildi ("planlı" etiketleri kalktı); üçü de testle koddan ayrışmaz (`openapi-routes.test.ts`, `er-schema.test.ts`). Mimari belge = UML bölüm 2 ve 3. UML'in Mermaid sözdizimi yerelde çizdirilmedi, GitHub önizlemesinde kontrol edilmeli._
 - [ ] Kullanıcı kılavuzu (ekran görüntülü), yönetici kılavuzu (rubrik değiştirme).
-- [ ] Test raporu (senaryo matrisi + sonuçlar + kapsam).
+- [x] Test raporu (senaryo matrisi + sonuçlar + kapsam). _F5'te yapıldı: [TEST_RAPORU.md](TEST_RAPORU.md) (38 senaryo, kapsam, altın küme)._
 - [ ] Demo senaryosu (5 dakikalık akış) ve yedek plan (çevrimdışı demo verisi, internet/kota sorununa karşı).
 
 ### F7 — Gerçek rubrik (etik kurul sonrası)

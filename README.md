@@ -17,7 +17,7 @@ TÜBİTAK 2209-A projesi _"Üretken Yapay Zekâ Modellerinin Türk Edebiyatı A�
 | [docs/adr/](docs/adr/README.md)                    | Mimari karar kayıtları ("neden böyle yaptık?")             |
 | [docs/diyagramlar/er.md](docs/diyagramlar/er.md)   | Veri modeli (ER diyagramı)                                 |
 | [docs/diyagramlar/uml.md](docs/diyagramlar/uml.md) | Kullanım durumu, sınıf, sıralama, durum, etkinlik, dağıtım |
-| [docs/openapi.yaml](docs/openapi.yaml)             | API sözleşmesi (hedef; `x-status` ile uygulanan/planlanan) |
+| [docs/openapi.yaml](docs/openapi.yaml)             | API sözleşmesi (çalışan uçlar; testle koddan ayrışması engellenir) |
 
 ## Yapı
 
