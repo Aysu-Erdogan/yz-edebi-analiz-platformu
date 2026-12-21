@@ -71,13 +71,13 @@ const seed = (path: string): unknown =>
     readFileSync(fileURLToPath(new URL(`../prisma/seed-data/${path}`, import.meta.url)), 'utf8'),
   );
 
-/** Gerçek taslak şiir rubriği ve `judge-v1` komutu (seed dosyalarından). */
-export function loadJudgeSmokeContext(): JudgeSmokeContext {
+/** Gerçek taslak rubrik (varsayılan şiir) ve `judge-v1` komutu (seed dosyalarından). */
+export function loadJudgeSmokeContext(genre = 'siir', theme = 'Sonbahar'): JudgeSmokeContext {
   const template = promptTemplateInputSchema.parse(seed('prompts/judge-v1.json'));
   return {
     template,
-    rubric: rubricInputSchema.parse(seed('rubrics/v0.1-taslak/siir.json')),
-    theme: 'Sonbahar',
+    rubric: rubricInputSchema.parse(seed(`rubrics/v0.1-taslak/${genre}.json`)),
+    theme,
   };
 }
 
