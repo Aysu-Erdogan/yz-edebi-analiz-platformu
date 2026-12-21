@@ -44,7 +44,15 @@ docker compose up --build
 - Arayüz: <http://localhost:8080>
 - API sağlık kontrolü: <http://localhost:8080/api/v1/health>
 
-Backend kapsayıcısı açılışta veritabanı şemasını otomatik uygular.
+Backend kapsayıcısı açılışta sırayla veritabanı şemasını uygular, tohumu yükler (karşılaştırılan modeller, komut şablonları, taslak rubrik v0.1) ve **demo verisini** yükler: 30 metin ve hakem puanlarıyla site dolu açılır. Demo sonuçları taslak rubrikle üretilmiş **geçici** verilerdir, resmî bulgu değildir. Boş site için `.env` içinde `DEMO_VERI=0` yazın. `ports are not available` hatası alırsanız (Windows bazı port aralıklarını kendisi ayırır) `.env` içine `DB_HOST_PORT=13307` yazın. Bu adımlar tekrar çalıştırılabilir, yeniden başlatmada yinelenmez.
+
+Giriş için hesap gerekir (hesap yoksa Karşılaştır, yazdırma ve yönetim kapalıdır). İlk yönetici hesabını açın; parola gizli istemle sorulur, ekrana ve dosyaya yazılmaz:
+
+```bash
+docker compose exec -it backend npm run admin -- olustur --eposta yonetici@example.com --rol admin
+```
+
+Kullanıcı hesabı için `--rol member` yazın. Karşılaştır ve yazdırma ücretli sağlayıcı çağrısı yapar: `.env` içine anahtarları yazın ve yönetim sayfasından kullanıcıya kredi verin. Anahtarsız da Kütüphane, Sonuçlar ve Rubrik sayfaları demo verisiyle gezilir.
 
 ## Geliştirme ortamı (Docker'sız)
 
@@ -113,7 +121,9 @@ Kök dizinden:
 | Komut                            | Ne yapar                                                                                                                                                                                             |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run db:check`               | `DATABASE_URL` ve `TEST_DATABASE_URL` bağlanıyor mu? (parolayı yazmaz)                                                                                                                               |
-| `npm run db:migrate` / `db:seed` | Tabloları oluşturur / taslak rubrik v0.1'i yükler                                                                                                                                                    |
+| `npm run db:migrate` / `db:seed` | Tabloları oluşturur / tohumu yükler (taslak rubrik v0.1, model listesi, komut şablonları; tekrar çalıştırılabilir)                                                                                |
+| `npm run demo:yukle` | Tohum + demo verisi (30 metin, 99 hakem puanı; aynı metin varsa atlanır, yinelenmez). **Yazan komuttur: yalnızca istediğiniz veritabanında çalıştırın** |
+| `npm run demo:al` | Veritabanındaki modelden üretilmiş metinleri ve başarılı hakem puanlarını `prisma/seed-data/demo/demo-veri.json` dosyasına yazar (yalnızca okur). Elle girilen metinler ve hatalı kayıtlar girmez |
 | `npm run llm:smoke`              | Anahtarı olan sağlayıcılara (Claude, Gemini, OpenAI, DeepSeek) **gerçek** iki küçük istek atar (kuruşluk). Anahtarları `.env`'den okur, yazmaz. Model: `-- --claude <model> --gemini <model> --openai <model> --deepseek <model>` |
 | `npm run judge:smoke`            | Anahtarı olan hakem modellere **gerçek** puanlama isteği atar: iki örnek metin, taslak şiir rubriği, `judge-v1` komutu (**ücretli**, birkaç sent). Veritabanına yazmaz. Model ve süre: `-- --claude <model> --gemini <model> --openai <model> --deepseek <model> --timeout <sn>` |
 | `npm run batch -- <komut>` | Toplu **üretim** (`uret`) ve **puanlama** (`puanla`); `devam` yarım kalan işi sürdürür, `durum` işleri gösterir. Varsayılan olarak yalnızca **plan** gösterir (çağrı ve harcama yok, tahmini süre ve maliyet dahil); `--calistir` ile işi ekler ve **gerçek, ücretli** çağrılarla çalıştırır. Ctrl+C düzgün durdurur. Kullanım özeti: komutsuz çalıştırın (`npm run batch`). **Sunucu açıkken `--calistir` ve `devam` kullanmayın:** sunucu içindeki işçi (ADR 0017) kuyruğu zaten işler; iki işçi birbirinin çalışan işini geri alır. Plan (`--calistir`'sız) ve `durum` her zaman güvenlidir |

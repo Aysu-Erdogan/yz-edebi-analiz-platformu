@@ -32,7 +32,9 @@
     "stats": "tsx scripts/stats.ts",
     "load:seed": "tsx scripts/load-seed.ts",
     "load:test": "tsx scripts/load-test.ts",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx src/seed/cli.ts",
+    "demo:yukle": "tsx src/seed/cli.ts --demo",
+    "demo:al": "tsx scripts/demo-export.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
