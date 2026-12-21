@@ -1,6 +1,6 @@
 # Test raporu
 
-Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A). Senaryolar `docs/IS_PLANI.md` bölüm 11'deki T01–T38 listesindendir. Bu belge bitirme raporunun test bölümüne doğrudan girecek biçimde yazıldı.
+Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test sayıları 21 Aralık 2026'da güncellendi (dilim 5B). Senaryolar `docs/IS_PLANI.md` bölüm 11'deki T01–T38 listesindendir. Bu belge bitirme raporunun test bölümüne doğrudan girecek biçimde yazıldı.
 
 ## Özet
 
@@ -8,12 +8,12 @@ Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A). Senaryolar `docs/IS_PLANI.md
 |---|---|
 | Senaryo sayısı | 38 (37 otomatik, 1 elle ölçüm: T38) |
 | Öncelikli (P1) 28 senaryo | hepsi otomatik, hepsi geçti |
-| Backend | 82 dosya, **967 test**, 0 atlanan, hepsi geçti |
-| Frontend (birim ve bileşen) | 26 dosya, **263 test**, hepsi geçti |
-| Tarayıcı (Playwright, sahte API) | **88 test**, hepsi geçti |
+| Backend | 84 dosya, **980 test**, 0 atlanan, hepsi geçti; satır kapsamı **%98,89** |
+| Frontend (birim ve bileşen) | 30 dosya, **271 test**, hepsi geçti; satır kapsamı **%60,61** (dış kaynaklı `TechText.tsx` hariç %94,8, bkz. Kapsam) |
+| Tarayıcı (Playwright, sahte API) | **88 test**, hepsi geçti (20 Aralık koşumu; 5B'de tarayıcı testlerine dokunulmadı) |
 | Ek senaryolar (E1–E6) | 6 satır, hepsi otomatik, hepsi geçti |
 
-Koşum: 20 Aralık 2026, yerel (Windows, Docker'daki MySQL test veritabanı). Aynı testler her PR'da GitHub Actions'ta da koşar (Backend, Frontend, biçim, Docker Compose, Playwright).
+Koşum: 20–21 Aralık 2026, yerel (Windows, Docker'daki MySQL test veritabanı). Aynı testler her PR'da GitHub Actions'ta da koşar (Backend, Frontend, biçim, Docker Compose, Playwright).
 
 ## Nasıl çalıştırılır
 
@@ -140,6 +140,51 @@ Araç: `Backend/scripts/load-test.ts` (yalnız yerel adres, yalnız ücretsiz GE
 
 Önceki ölçüm (13 Aralık 2026, yapay büyük veri: 2 000 metin, 30 000 değerlendirme) `docs/IS_PLANI.md` F4 bölümünde kayıtlıdır; bu koşumda yeniden yapılmadı.
 
+## Kapsam
+
+Araç: vitest ve v8 (`npm run test:coverage`, her pakette ayrı). Ölçüm 21 Aralık 2026, yalnızca birim ve entegrasyon testleri; Playwright testlerinin kapsamı ölçülmedi. Plandaki hedef: çekirdek mantıkta (rubrik, değerlendirme, istatistik) %80+ satır kapsamı. Yüzde tek başına amaç değildir; asıl ölçüt yukarıdaki senaryo matrisidir.
+
+| Paket | Satır | Dal | Fonksiyon | Satır, 5B öncesi |
+|---|---|---|---|---|
+| Backend | **%98,89** | %91,16 | %98,60 | %98,23 |
+| Frontend | **%60,61** | %62,04 | %85,77 | %58,63 |
+
+**Backend, klasör başına satır kapsamı** (hedef karşılandı: `domain` %100, `services` %98,58):
+
+| Klasör | Satır | Klasör | Satır |
+|---|---|---|---|
+| `domain` | %100 | `routes` | %100 |
+| `middleware` | %100 | `repositories` | %99,56 |
+| `providers` | %99,07 | `lib` | %98,70 |
+| `services` | %98,58 | `seed` | %94,74 |
+| `config` | %84,00 | | |
+
+**Frontend, klasör başına satır kapsamı:** `features/*` %96–100, `lib` %100, `pages` %83,10, `components` %24,49. Düşük görünen yüzde iki dosyadan gelir (aşağıda). **Dış kaynaklı `TechText.tsx` hariç tutulursa Frontend satır kapsamı %94,8'dir** (876 / 924 satır; [Hesap]).
+
+**5B'de kapatılan boşluklar** (Backend +13, Frontend +8 test; hepsi sahte sağlayıcı ve sahte veritabanıyla):
+
+| Alan | Neyi sabitliyor | Dosya |
+|---|---|---|
+| Kredi geçidi | Düşüm ya da iade yazılamazsa hata yutulur, günlüğe gider; kullanıcı sonucunu alır | credit-gate.test.ts |
+| Hakem değerlendirmesi | Hakem cevabından sonra kayıt yazılamazsa kayıt `failed` olur, hata yukarı atılır; `failed` yazımı da düşerse özgün hata kaybolmaz | evaluation.mysql.test.ts |
+| Hesap açma komutu | Bilinmeyen seçenek (çıkış 2); aynı anda açılan aynı e-posta (çıkış 1); beklenmeyen hata yukarı atılır | admin-cli.test.ts |
+| Veri depoları | Yinelenen dışındaki hata olduğu gibi atılır; `findAll` sırası; bozuk model kaydı (bilinmeyen sağlayıcı, geçersiz ayar) sessizce geçilmez | repository-errors.test.ts |
+| Sağlık göstergesi | 503 (veritabanı yok) ve diğer sunucu hataları | HealthStatus.test.tsx |
+| İstemci | 4xx'te yeniden deneme yok, ağ ve sunucu hatalarında iki kez | query-client.test.ts |
+| Grafik | Model 2 çizgi, model 3 nokta deseni | charts-desen.test.ts |
+| Vurgu animasyonu | Sayfa açılışında ve ekrana girince çizilir; kaldırılınca geri alınır | Marker.animasyon.test.tsx |
+
+Bu testlerden ikisi (kredi iadesi, kayıt hatası mesajı) için üretim kodu geçici bozulup testin kırıldığı görüldü; kod geri alındı. Diğerleri var olan davranışı sabitler, kırmızıları görülmedi.
+
+**Bilerek test edilmeyenler (kapsamı %90'ın altında kalan 4 dosya):**
+
+| Dosya | Satır | Neden |
+|---|---|---|
+| `Backend/src/config/env.ts` (85–89) | %84 | `loadEnv`, depo kökündeki `.env` dosyasını okuyan iki satır; test gerçek `.env`'e ve süreç ortamına dokunurdu. Doğrulama kuralları (`parseEnv`) tam test edilmiştir (T27). |
+| `Frontend/src/components/ErrorBoundary.tsx` (39) | %83 | "Sayfayı yeniden yükle" düğmesinin `window.location.reload()` çağrısı; jsdom bunu gözlemlemeye izin vermiyor. Çağrının yapıldığı otomatik testle doğrulanmıyor. |
+| `Frontend/src/components/TechText.tsx` | %15 | Dış kaynak (React Bits, MIT + Commons Clause), değiştirilmeden alınmış, tip denetimi kapalı: kendi kodumuz değil; `Brand` içinde kullanılır. |
+| `Frontend/src/pages/Home.tsx` | %36 | Ana sayfa; Playwright testleri (T34 erişilebilirlik, T35 mobil) gezer, ama birim kapsamına girmez. |
+
 ## Notlar ve sınırlar
 
 1. **T05, "404":** 404 servis katmanındadır (`getActiveRubric`). HTTP'de `GET /rubrics?genre=roman` tanımsız türü 400 ile reddeder. İki durumda da sistem sessizce şiire düşmez; senaryonun amacı karşılanıyor, ama "404" ifadesi yalnız servis için doğru.
@@ -148,4 +193,4 @@ Araç: `Backend/scripts/load-test.ts` (yalnız yerel adres, yalnız ücretsiz GE
 4. **T36, JSON üst bilgisi:** JSON dışa aktarımının `charset=utf-8` kontrolü, sunucudaki ilgili satırı kaldırınca kırılmadı (Express bu üst bilgiyi kendisi ekliyor). Test gözlenen davranışı sabitliyor; kodu koruyan bir ek güvence değil.
 5. **Gerçek sağlayıcı yok:** Tüm testler sahte sağlayıcıyla koşar. Gerçek hakemin sıralama kalitesi bu belgenin dışındadır; F5'in altın küme (iyi ve kötü örnek metinler) adımında ayrıca ölçülecek.
 6. **Tarayıcı testleri sahte API'yle:** Playwright testleri gerçek tarayıcıda koşar ama sunucu yerine sahte API konuşur. Gerçek sunucuyla elle denemeler (giriş, yönetici paneli, toplu üretim planı) ayrıca yapıldı, otomatik değil.
-7. **Atlanan test:** MySQL gerektiren testler veritabanı tanımsızsa atlanır. Bu koşumda 0 atlandı; ortamınızda `TEST_DATABASE_URL` tanımsızsa 967 değil daha az test koşar ve bu rapor o ortam için geçerli olmaz.
+7. **Atlanan test:** MySQL gerektiren testler veritabanı tanımsızsa atlanır. Bu koşumda 0 atlandı; ortamınızda `TEST_DATABASE_URL` tanımsızsa 980 değil daha az test koşar ve bu rapor o ortam için geçerli olmaz.

@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '../src/lib/errors.js';
-import { createDb } from '../src/lib/prisma.js';
+import { createDb, type Db } from '../src/lib/prisma.js';
 import { MockProvider } from '../src/providers/mock-provider.js';
 import type { GenerateRequest } from '../src/providers/provider.js';
 import { createProviderRegistry } from '../src/providers/registry.js';
@@ -53,6 +53,25 @@ const good = answer(5, 3, 1); // 0,5·100 + 0,3·50 + 0,2·0 = 65
 
 const params = { maxTokens: 500, priceUsdPerMillion: { input: 1, output: 2 } };
 
+/** Hakem cevabı alındıktan sonra veritabanı yazımının düştüğü durumu taklit eder. */
+class BrokenEvaluations extends PrismaEvaluationRepository {
+  constructor(
+    db: Db,
+    private readonly failToo = false,
+  ) {
+    super(db);
+  }
+
+  override async succeed(): Promise<void> {
+    throw new Error('db düştü');
+  }
+
+  override async fail(...args: Parameters<PrismaEvaluationRepository['fail']>): Promise<void> {
+    if (this.failToo) throw new Error('iade de düştü');
+    return super.fail(...args);
+  }
+}
+
 async function appError(promise: Promise<unknown>): Promise<AppError> {
   const error = await promise.then(
     () => null,
@@ -83,10 +102,11 @@ if (url) {
     function build(
       respond: (req: GenerateRequest) => string | Promise<string> = () => good,
       registryMock = true,
+      evaluations: PrismaEvaluationRepository = new PrismaEvaluationRepository(db),
     ) {
       mock = new MockProvider({ respond });
       service = createEvaluationService({
-        evaluations: new PrismaEvaluationRepository(db),
+        evaluations,
         models: new PrismaProviderModelRepository(db),
         templates: createPromptTemplateService(new PrismaPromptTemplateRepository(db)),
         rubrics,
@@ -129,6 +149,19 @@ if (url) {
       });
       ids = { judge: judge.id, text: text.id, rubric: rubric.id, template: template.id };
       build();
+    });
+
+    it('hakem cevabı alındıktan sonra kayıt yazılamazsa kayıt "failed" olur ve hata yukarı atılır', async () => {
+      build(undefined, true, new BrokenEvaluations(db));
+      await expect(service.evaluate(request())).rejects.toThrow('db düştü');
+      const row = await db.evaluation.findFirstOrThrow();
+      expect(row.status).toBe('failed');
+      expect(row.error).toContain('kayıt hatası: db düştü');
+    });
+
+    it('"failed" yazımı da düşerse özgün hata kaybolmaz', async () => {
+      build(undefined, true, new BrokenEvaluations(db, true));
+      await expect(service.evaluate(request())).rejects.toThrow('db düştü');
     });
 
     it('başarılı puanı kaydeder: değerlendirme, kriter puanları, toplam, komut ve rubrik sürümü', async () => {
