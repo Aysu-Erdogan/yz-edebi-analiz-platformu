@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { verifyPassword } from '../src/lib/password.js';
+import { DuplicateUserError } from '../src/repositories/user.repository.js';
 import { runAdminCli } from '../src/services/admin-cli.js';
 import { ADMIN, fakeUsers } from './auth-helpers.js';
 
@@ -85,5 +86,34 @@ describe('npm run admin -- olustur', () => {
     expect(users.list).toHaveLength(before);
     expect(lines.join('\n')).toContain('Kullanım: npm run admin');
     expect(lines.join('\n')).toContain('--rol');
+  });
+
+  it('bilinmeyen seçenekte kullanımı gösterir (çıkış 2), parola sormaz', async () => {
+    const { readPassword, lines, run } = await setup([GOOD, GOOD]);
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member', '--sifre', 'x'])).toBe(
+      2,
+    );
+    expect(readPassword).not.toHaveBeenCalled();
+    expect(lines.join('\n')).toContain('Kullanım: npm run admin');
+  });
+
+  it('kontrolden sonra aynı e-posta başka yerden açılmışsa "zaten var" der (çıkış 1)', async () => {
+    const { users, lines, run } = await setup([GOOD, GOOD]);
+    users.create = async () => {
+      throw new DuplicateUserError(NEW_EMAIL);
+    };
+    expect(await run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member'])).toBe(1);
+    expect(lines.join('\n')).toContain('zaten var');
+  });
+
+  it('beklenmeyen kayıt hatası yukarı atılır, "hesap oluşturuldu" denmez', async () => {
+    const { users, lines, run } = await setup([GOOD, GOOD]);
+    users.create = async () => {
+      throw new Error('db düştü');
+    };
+    await expect(run(['olustur', '--eposta', NEW_EMAIL, '--rol', 'member'])).rejects.toThrow(
+      'db düştü',
+    );
+    expect(lines.join('\n')).not.toContain('Hesap oluşturuldu');
   });
 });

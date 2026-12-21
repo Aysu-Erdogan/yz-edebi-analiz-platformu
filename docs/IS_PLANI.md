@@ -470,7 +470,7 @@ Karar (9 Ara 2026, kullanıcı isteği): F3 erken bittiği için boş kalan 14�
 ### F5 — Test ve hata ayıklama (H12–H13)
 - [x] 38 senaryonun hepsi otomatik ya da belgeli elle test. _(Yapıldı, 20 Ara 2026, dilim 5A: [docs/TEST_RAPORU.md](TEST_RAPORU.md). 37 otomatik, 1 elle ölçüm (T38). Backend 967, Frontend 263, Playwright 88 test geçti. Açık noktalar raporun "Notlar ve sınırlar" bölümünde: T38 eşiği onayınızı bekliyor, T24 için otomatik bekçi yok.)_
 - [ ] Altın küme (iyi/kötü örnek metinler) yargıç sıralaması kontrolü.
-- [ ] Kapsam raporu, açıkların kapatılması.
+- [x] Kapsam raporu, açıkların kapatılması. _(Yapıldı, 21 Ara 2026, dilim 5B: [docs/TEST_RAPORU.md](TEST_RAPORU.md) "Kapsam" bölümü. Backend satır kapsamı %98,23 → %98,89 (hedef %80+), Frontend %58,63 → %60,61 (dış kaynaklı `TechText.tsx` hariç %94,8). 21 yeni test (Backend 13, Frontend 8): kredi geçidi, hakem kaydı hatası, hesap açma komutu, veri depoları, sağlık göstergesi, istemci yeniden deneme, grafik deseni, vurgu animasyonu. Bilerek test edilmeyenler raporda gerekçeleriyle: `env.ts` `loadEnv`, `ErrorBoundary` yeniden yükle düğmesi, `TechText.tsx`, `Home.tsx`.)_
 - [ ] Hata listesi sıfırlama, regresyon turu.
 - [ ] Gayriresmî kullanılabilirlik denemesi (veri toplamadan, kişisel veri olmadan; kayıtlı katılımcı verisi gerekiyorsa etik açısından danışmana sorun).
 
