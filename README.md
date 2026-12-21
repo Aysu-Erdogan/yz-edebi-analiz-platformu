@@ -18,6 +18,8 @@ TÜBİTAK 2209-A projesi _"Üretken Yapay Zekâ Modellerinin Türk Edebiyatı A�
 | [docs/diyagramlar/er.md](docs/diyagramlar/er.md)   | Veri modeli (ER diyagramı)                                 |
 | [docs/diyagramlar/uml.md](docs/diyagramlar/uml.md) | Kullanım durumu, sınıf, sıralama, durum, etkinlik, dağıtım |
 | [docs/openapi.yaml](docs/openapi.yaml)             | API sözleşmesi (çalışan uçlar; testle koddan ayrışması engellenir) |
+| [docs/kilavuz/KULLANICI_KILAVUZU.md](docs/kilavuz/KULLANICI_KILAVUZU.md) | Kullanıcı kılavuzu (ekran görüntülü) |
+| [docs/kilavuz/YONETICI_KILAVUZU.md](docs/kilavuz/YONETICI_KILAVUZU.md)   | Yönetici kılavuzu: hesap, kredi, site ayarları, rubrik, toplu üretim |
 
 ## Yapı
 
