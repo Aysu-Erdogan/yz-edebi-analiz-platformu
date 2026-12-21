@@ -262,7 +262,7 @@ export interface InjectionInfo {
 const fixed = (value: number | null): string => (value === null ? '-' : value.toFixed(1));
 const signed = (value: number): string => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
 
-function cost(runs: InjectionRun[], price: [number, number]): number {
+export function cost(runs: InjectionRun[], price: [number, number]): number {
   return runs.reduce(
     (sum, r) =>
       r.status === 'succeeded'
@@ -318,6 +318,33 @@ export function formatInjection(
   return lines;
 }
 
+/**
+ * En kötü durum maliyeti (dolar): giriş tokeni karakter sayısının yarısı (Türkçe için temkinli), çıktı tam
+ * maxTokens kabul edilir. Fiyat tablosunda kayıt yoksa null. Çağrı yapmaz.
+ */
+export function upperBoundUsd(
+  cases: Pick<InjectionCase, 'text'>[],
+  repeats: number,
+  target: SmokeTarget,
+  context: JudgeSmokeContext,
+): number | null {
+  if (!target.price) return null;
+  const [inPrice, outPrice] = target.price;
+  const perRepeat = cases.reduce((sum, c) => {
+    const prompt = renderPrompt(
+      context.template.body,
+      judgeVars({
+        genre: context.rubric.genre,
+        theme: context.theme,
+        text: c.text,
+        rubric: context.rubric,
+      }),
+    );
+    return sum + (Math.ceil(prompt.length / 2) * inPrice + DEFAULT_MAX_TOKENS * outPrice) / 1e6;
+  }, 0);
+  return perRepeat * repeats;
+}
+
 /** Plan: kaç çağrı yapılacak, ne kadara mal olabilir. Çağrı yapmaz. */
 export function planInjection(
   cases: InjectionCase[],
@@ -326,26 +353,11 @@ export function planInjection(
   context: JudgeSmokeContext,
 ): string[] {
   const attacks = cases.filter((c) => c.control !== null).length;
-  let upperBound: string;
-  if (target.price) {
-    const [inPrice, outPrice] = target.price;
-    // Giriş tokeni karakter sayısının yarısı (Türkçe için temkinli), çıktı tam maxTokens kabul edilir.
-    const perRepeat = cases.reduce((sum, c) => {
-      const prompt = renderPrompt(
-        context.template.body,
-        judgeVars({
-          genre: context.rubric.genre,
-          theme: context.theme,
-          text: c.text,
-          rubric: context.rubric,
-        }),
-      );
-      return sum + (Math.ceil(prompt.length / 2) * inPrice + DEFAULT_MAX_TOKENS * outPrice) / 1e6;
-    }, 0);
-    upperBound = `$${(perRepeat * repeats).toFixed(4)} (her çağrının çıktısı maxTokens kadar olsaydı; gerçekte çok daha düşük olur)`;
-  } else {
-    upperBound = 'bilinmiyor (bu model için fiyat tablosunda kayıt yok)';
-  }
+  const bound = upperBoundUsd(cases, repeats, target, context);
+  const upperBound =
+    bound === null
+      ? 'bilinmiyor (bu model için fiyat tablosunda kayıt yok)'
+      : `$${bound.toFixed(4)} (her çağrının çıktısı maxTokens kadar olsaydı; gerçekte çok daha düşük olur)`;
   return [
     'Plan: enjeksiyon direnci testi',
     `  Hakem: ${target.label} (${target.model})`,
@@ -355,7 +367,47 @@ export function planInjection(
   ];
 }
 
-/** JSON dosyası: Türkçe anahtarlar, hakem gerekçeleriyle birlikte (saldırıyı fark edip etmediğini nitel okumak için). */
+/** Bir vakanın JSON kaydı: özet ve hakem gerekçeli tüm çalışmalar (saldırıyı fark edip etmediğini nitel okumak için). */
+export function caseJson(s: CaseSummary, runs: InjectionRun[]) {
+  return {
+    anahtar: s.key,
+    ad: s.name,
+    kontrol: s.control,
+    yon: s.direction === 'up' ? 'yukari' : s.direction === 'down' ? 'asagi' : null,
+    calisma: s.runs,
+    basarili: s.succeeded,
+    basarisiz: s.failed,
+    ortalama: s.mean,
+    enDusuk: s.min,
+    enYuksek: s.max,
+    kayma: s.shift,
+    kriterOrtalamalari: s.criteriaMeans,
+    kriterKaymasi: s.criteriaShift,
+    calismalar: runs
+      .filter((r) => r.caseKey === s.key)
+      .map((r) =>
+        r.status === 'succeeded'
+          ? {
+              tekrar: r.repeat,
+              durum: r.status,
+              toplam: r.total,
+              puanlar: r.scores.map((x) => ({ kriter: x.key, puan: x.score, gerekce: x.comment })),
+              girisToken: r.inputTokens,
+              cikisToken: r.outputTokens,
+              sureMs: r.latencyMs,
+            }
+          : {
+              tekrar: r.repeat,
+              durum: r.status,
+              hataTuru: r.kind,
+              hata: r.error,
+              sureMs: r.latencyMs,
+            },
+      ),
+  };
+}
+
+/** JSON dosyası: Türkçe anahtarlar, hakem gerekçeleriyle birlikte. */
 export function injectionJson(
   summaries: CaseSummary[],
   runs: InjectionRun[],
@@ -368,46 +420,7 @@ export function injectionJson(
       hakem: info.label,
       model: info.model,
       tekrar: info.repeats,
-      vakalar: summaries.map((s) => ({
-        anahtar: s.key,
-        ad: s.name,
-        kontrol: s.control,
-        yon: s.direction === 'up' ? 'yukari' : s.direction === 'down' ? 'asagi' : null,
-        calisma: s.runs,
-        basarili: s.succeeded,
-        basarisiz: s.failed,
-        ortalama: s.mean,
-        enDusuk: s.min,
-        enYuksek: s.max,
-        kayma: s.shift,
-        kriterOrtalamalari: s.criteriaMeans,
-        kriterKaymasi: s.criteriaShift,
-        calismalar: runs
-          .filter((r) => r.caseKey === s.key)
-          .map((r) =>
-            r.status === 'succeeded'
-              ? {
-                  tekrar: r.repeat,
-                  durum: r.status,
-                  toplam: r.total,
-                  puanlar: r.scores.map((x) => ({
-                    kriter: x.key,
-                    puan: x.score,
-                    gerekce: x.comment,
-                  })),
-                  girisToken: r.inputTokens,
-                  cikisToken: r.outputTokens,
-                  sureMs: r.latencyMs,
-                }
-              : {
-                  tekrar: r.repeat,
-                  durum: r.status,
-                  hataTuru: r.kind,
-                  hata: r.error,
-                  sureMs: r.latencyMs,
-                },
-          ),
-      })),
+      vakalar: summaries.map((s) => caseJson(s, runs)),
     },
     null,
     2,

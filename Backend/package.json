@@ -26,6 +26,7 @@
     "export": "tsx scripts/export.ts",
     "stability": "tsx scripts/stability.ts",
     "injection": "tsx scripts/injection.ts",
+    "gold": "tsx scripts/gold.ts",
     "rubric": "tsx scripts/rubric.ts",
     "admin": "tsx scripts/admin.ts",
     "stats": "tsx scripts/stats.ts",

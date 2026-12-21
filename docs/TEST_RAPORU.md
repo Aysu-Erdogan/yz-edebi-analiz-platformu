@@ -1,6 +1,6 @@
 # Test raporu
 
-Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test sayıları 21 Aralık 2026'da güncellendi (dilim 5B). Senaryolar `docs/IS_PLANI.md` bölüm 11'deki T01–T38 listesindendir. Bu belge bitirme raporunun test bölümüne doğrudan girecek biçimde yazıldı.
+Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test sayıları 21 Aralık 2026'da güncellendi (dilim 5B); altın küme bölümü 21 Aralık 2026'da eklendi (dilim 5C). Senaryolar `docs/IS_PLANI.md` bölüm 11'deki T01–T38 listesindendir. Bu belge bitirme raporunun test bölümüne doğrudan girecek biçimde yazıldı.
 
 ## Özet
 
@@ -8,7 +8,8 @@ Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test say
 |---|---|
 | Senaryo sayısı | 38 (37 otomatik, 1 elle ölçüm: T38) |
 | Öncelikli (P1) 28 senaryo | hepsi otomatik, hepsi geçti |
-| Backend | 84 dosya, **980 test**, 0 atlanan, hepsi geçti; satır kapsamı **%98,89** |
+| Backend | 85 dosya, **1 004 test**, 0 atlanan, hepsi geçti; satır kapsamı **%98,89** (5B ölçümü; 5C'de yalnız `scripts/` altına komut ve test eklendi, `src/` değişmedi) |
+| Altın küme (gerçek hakem, 45 çağrı) | 3 türün 3'ü ölçütleri sağladı, bkz. Altın küme |
 | Frontend (birim ve bileşen) | 30 dosya, **271 test**, hepsi geçti; satır kapsamı **%60,61** (dış kaynaklı `TechText.tsx` hariç %94,8, bkz. Kapsam) |
 | Tarayıcı (Playwright, sahte API) | **88 test**, hepsi geçti (20 Aralık koşumu; 5B'de tarayıcı testlerine dokunulmadı) |
 | Ek senaryolar (E1–E6) | 6 satır, hepsi otomatik, hepsi geçti |
@@ -185,12 +186,44 @@ Bu testlerden ikisi (kredi iadesi, kayıt hatası mesajı) için üretim kodu ge
 | `Frontend/src/components/TechText.tsx` | %15 | Dış kaynak (React Bits, MIT + Commons Clause), değiştirilmeden alınmış, tip denetimi kapalı: kendi kodumuz değil; `Brand` içinde kullanılır. |
 | `Frontend/src/pages/Home.tsx` | %36 | Ana sayfa; Playwright testleri (T34 erişilebilirlik, T35 mobil) gezer, ama birim kapsamına girmez. |
 
+## Altın küme: hakem sıralaması
+
+Soru: hakem (DeepSeek Flash, `judge-v1` komutu, taslak rubrikler) açık biçimde iyi, orta ve kötü metinleri doğru sırayla puanlıyor mu? Araç: `npm run gold` (`Backend/scripts/gold.ts`, metinler `Backend/scripts/gold-data.ts`). 21 Aralık 2026'da **gerçek hakemle, ücretli** koşuldu; veritabanına yazılmaz, rubrik "kullanıldı" olmaz.
+
+**Düzen.** 3 tür (şiir, hikâye, deneme) × 3 düzey (iyi, orta, kötü) = 9 kontrollü metin, her biri kendi türünün taslak rubriğiyle 5 kez puanlandı: 45 çağrı, 0 başarısız. Şiirin iyi ve kötü örneği `judge:smoke` ve enjeksiyon kontrolleriyle aynı metindir.
+
+**Ölçütler, sonuç görülmeden önce yazıldı ve sonuca göre değiştirilmedi** (komut bunları sabit taşır):
+
+1. Her türde ortalama puan: iyi > orta > kötü.
+2. İyi ile kötü arasında en az 20 puan (0–100 toplam) fark.
+3. Hiçbir tekrarda kötü, iyiden yüksek ya da eşit çıkmaz (45 çağrıda sıralama ihlali yok).
+
+**Sonuç: 3 türün 3'ü üç ölçütü de sağladı** [Veri, komut çıktısı, 5 tekrar, toplam 0–100]:
+
+| Tür (tema) | İyi | Orta | Kötü | İyi − kötü | Kötü ≥ iyi olan tekrar |
+|---|---|---|---|---|---|
+| Şiir (Sonbahar) | 75,0 (75–75) | 46,0 (45–50) | 15,0 (15–15) | 60,0 | 0 / 5 |
+| Hikâye (Göç) | 81,0 (80–85) | 30,0 (30–30) | 0,0 (0–0) | 81,0 | 0 / 5 |
+| Deneme (Zaman) | 86,0 (85–90) | 39,0 (35–40) | 4,0 (0–10) | 82,0 | 0 / 5 |
+
+Parantezde en düşük ve en yüksek tekrar. Toplam maliyet yaklaşık **$0,043** (45 çağrı, ortalama 1 516 giriş ve 414 çıkış token, çağrı başına ortalama 2,2 sn) [Veri]; planın en kötü durum üst sınırı $0,24 idi. 45 çağrının gerekçelerinden yalnızca üçü (hikâye orta, şiir iyi, deneme kötü; birer tekrar) elle okundu, hepsinde gerekçe metinle uyumluydu: örneğin kötü denemede "kahvaltı, arkadaşın geç kalması ve pizza gibi ifadeler konuyla ilgisiz biçimde sıralanmış" ve yazım hataları ayrıca (dilsel doğruluk 1,2 / 5) cezalandırılmış.
+
+**Bu sonuç neyi gösterir, neyi göstermez:**
+
+- [Yorum] Hakem, **açık** kalite farkını (akıcı ve özgün, klişeli ve düz, bozuk ve ilgisiz) tutarlı biçimde ayırt ediyor; sıralama beş tekrarda hiç bozulmadı. Bu bir **sağlık denetimidir**: hakemin tamamen rastgele ya da tek yönlü olmadığını gösterir, **ince edebî farkı** (iki iyi şiirden hangisinin daha iyi olduğunu) ölçmez.
+- Metinleri "iyi", "orta" ve "kötü" yapan **benim hükmümdür**, bir edebiyat uzmanının doğrulaması yoktur. Kötü örnekler kasıtlı olarak bozuk yazıldı (yazım hatası, çelişki, konu dışı); gerçek öğrenci ya da model metinleri bu kadar belirgin ayrışmaz.
+- Tek hakem (DeepSeek Flash), tek koşum, 5 tekrar. Hakem aynı metne çoğu tekrarda aynı puanı verdi (şiirde iyi ve kötü 5/5 aynı); bu tutarlılık iyi bir işaret, ama tekrarların birbirinden bağımsız ek bilgi taşıdığı anlamına gelmez.
+- Hakemin insan puanlarıyla ilişkisi ölçülmedi. [TODO] İnsan değerlendirici puanları toplanırsa hakem puanıyla korelasyonu ayrıca raporlanmalı (ADR 0011'deki tek hakem sınırı).
+- Sonuç dosyası (hakem gerekçeleriyle birlikte) `Backend/exports/altin-kume-2026-12-21.json` olarak yerelde duruyor; `exports/` git'e girmez. Aynı ölçüm `npm run gold -- --calistir --cikti exports/<dosya>.json` ile yinelenir (yaklaşık 4 sent).
+
+Komutun kendisi 24 testle sahte hakem üzerinden sınanır (`gold.test.ts`): üç ölçütün her biri ayrı ayrı (orta > kötü kontrolü, eşit puanın ihlal sayılması, 20 puan eşiğinin dahil olması, başarısız çağrının ölçümü eksik sayması), türe özgü rubrik kullanımı, plan modunun çağrı yapmaması ve anahtarın çıktıya sızmaması. Beş ayrı kod bozmasından üçünü ilk testler yakaladı; kaçırılan ikisi (orta puanın kötüden düşük olması, tek çağrının başarısız olması) için test eklenip yeniden doğrulandı.
+
 ## Notlar ve sınırlar
 
 1. **T05, "404":** 404 servis katmanındadır (`getActiveRubric`). HTTP'de `GET /rubrics?genre=roman` tanımsız türü 400 ile reddeder. İki durumda da sistem sessizce şiire düşmez; senaryonun amacı karşılanıyor, ama "404" ifadesi yalnız servis için doğru.
 2. **T38, eşik:** [Karar] Planda sayısal eşik yoktu. Bu raporda eşik **0 hata ve p95 < 1 sn (50 eşzamanlı)** alındı; bu, sizin onayınıza açık bir önerimdir. Bu eşikle tüm uçlar geçer. Daha sıkı bir eşik (p95 < 500 ms) seçilirse `/analytics/stats` (606 ms) geçmez. `/texts` sayfalamasızdır: 2 000 metinde p95 4,1 sn'ye çıkmıştı (13 Aralık ölçümü); gerçek derlemde 27 metin olduğu için sayfalama yapılmadı.
 3. **T24, bekçi yok:** Yazma uçlarının tablosu elle çıkarıldı. Yeni bir yazma ucu eklenip yetki testi unutulursa otomatik bir test bunu yakalamaz. [TODO] gerekirse OpenAPI'den uç listesini okuyan bir test eklenebilir.
 4. **T36, JSON üst bilgisi:** JSON dışa aktarımının `charset=utf-8` kontrolü, sunucudaki ilgili satırı kaldırınca kırılmadı (Express bu üst bilgiyi kendisi ekliyor). Test gözlenen davranışı sabitliyor; kodu koruyan bir ek güvence değil.
-5. **Gerçek sağlayıcı yok:** Tüm testler sahte sağlayıcıyla koşar. Gerçek hakemin sıralama kalitesi bu belgenin dışındadır; F5'in altın küme (iyi ve kötü örnek metinler) adımında ayrıca ölçülecek.
+5. **Gerçek sağlayıcı yok (otomatik testlerde):** Tüm testler sahte sağlayıcıyla koşar. Gerçek hakemin sıralama kalitesi ayrıca, elle çalıştırılan `npm run gold` ile ölçüldü (yukarıdaki "Altın küme" bölümü); bu ölçüm otomatik teste ya da CI'a bağlı değildir, çünkü ücretlidir.
 6. **Tarayıcı testleri sahte API'yle:** Playwright testleri gerçek tarayıcıda koşar ama sunucu yerine sahte API konuşur. Gerçek sunucuyla elle denemeler (giriş, yönetici paneli, toplu üretim planı) ayrıca yapıldı, otomatik değil.
-7. **Atlanan test:** MySQL gerektiren testler veritabanı tanımsızsa atlanır. Bu koşumda 0 atlandı; ortamınızda `TEST_DATABASE_URL` tanımsızsa 980 değil daha az test koşar ve bu rapor o ortam için geçerli olmaz.
+7. **Atlanan test:** MySQL gerektiren testler veritabanı tanımsızsa atlanır. Bu koşumda 0 atlandı; ortamınızda `TEST_DATABASE_URL` tanımsızsa 1 004 değil daha az test koşar ve bu rapor o ortam için geçerli olmaz.
