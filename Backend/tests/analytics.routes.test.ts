@@ -98,7 +98,7 @@ describe('GET /analytics/stats', () => {
 });
 
 describe('GET /export', () => {
-  it('csv: dosya olarak iner, UTF-8 BOM ile başlar ve dışa aktarma biçimiyle aynıdır', async () => {
+  it('T36: csv: dosya olarak iner, UTF-8 BOM ile başlar ve dışa aktarma biçimiyle aynıdır', async () => {
     const res = await request(app().app).get('/api/v1/export?format=csv').buffer(true);
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/csv');
@@ -109,10 +109,11 @@ describe('GET /export', () => {
     expect(res.text.charCodeAt(0)).toBe(0xfeff);
   });
 
-  it('json: dosya olarak iner, kayıtları ve metni içerir', async () => {
+  it('T36: json: dosya olarak iner, kayıtları ve metni içerir', async () => {
     const res = await request(app().app).get('/api/v1/export?format=json');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('application/json');
+    expect(res.headers['content-type']).toContain('utf-8');
     expect(res.headers['content-disposition']).toContain('puanlar.json');
     const body = JSON.parse(res.text);
     expect(body.kayitlar).toHaveLength(4);

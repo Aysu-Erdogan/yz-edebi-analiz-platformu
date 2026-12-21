@@ -33,7 +33,7 @@ function paidApp(env = parseEnv({ NODE_ENV: 'test' })) {
   return { app, compare, preview };
 }
 
-describe('ücretli uçlarda hız sınırı', () => {
+describe('ücretli uçlarda hız sınırı (T25)', () => {
   it('sınır dolunca 429 RATE_LIMITED döner, servis çağrılmaz ve Retry-After verilir', async () => {
     const { app, compare } = paidApp();
     for (let i = 0; i < PAID_CALL_LIMIT; i++) {

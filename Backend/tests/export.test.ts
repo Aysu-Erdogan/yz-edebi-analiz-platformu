@@ -165,7 +165,7 @@ describe('dışa aktarma: CSV', () => {
     expect(rows[2]?.yazar).toBe('Elle girildi');
   });
 
-  it('Türkçe karakterler, virgül, çift tırnak ve satır sonu bozulmadan geri okunur', () => {
+  it('T36: Türkçe karakterler, virgül, çift tırnak ve satır sonu bozulmadan geri okunur', () => {
     const theme = 'Gönül, "ışık"\nİşçiğ';
     const rows = table(exportCsv([{ ...ok, theme, scores: [] }]));
     expect(rows[0]?.tema).toBe(theme);

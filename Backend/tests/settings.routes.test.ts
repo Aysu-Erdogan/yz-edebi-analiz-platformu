@@ -39,7 +39,7 @@ describe('PUT /admin/settings', () => {
     return (cookie ? req.set('Cookie', cookie) : req).send(body as object);
   };
 
-  it('girişsiz 401, kullanıcı 403 alır ve ayar değişmez', async () => {
+  it('T24: girişsiz 401, kullanıcı 403 alır ve ayar değişmez', async () => {
     const { app, repo } = setup();
     expect((await put(app, null, { baslik: 'x' })).status).toBe(401);
     expect((await put(app, fx.memberCookie, { baslik: 'x' })).status).toBe(403);
@@ -84,7 +84,7 @@ describe('PUT /admin/settings', () => {
 });
 
 describe('DELETE /admin/settings', () => {
-  it('girişsiz 401, kullanıcı 403; yönetici hepsini varsayılana döndürür', async () => {
+  it('T24: girişsiz 401, kullanıcı 403; yönetici hepsini varsayılana döndürür', async () => {
     const { app, repo } = setup({ baslik: 'A', dugmeRengi: '#b4561a' });
     expect((await request(app).delete('/api/v1/admin/settings')).status).toBe(401);
     expect(

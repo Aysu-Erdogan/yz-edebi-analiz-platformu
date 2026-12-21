@@ -133,7 +133,7 @@ describe('kredi kapısı: ücretli uçlar', () => {
     expect(res.body.data.text).toBe('Bir şiir.');
   });
 
-  it('girişsiz istek 401 alır; servis çağrılmaz, kredi dokunulmaz', async () => {
+  it('T24: girişsiz istek 401 alır; servis çağrılmaz, kredi dokunulmaz', async () => {
     const { app, repo, comparisons } = setup({ 2: 1 });
     const res = await request(app).post('/api/v1/comparisons').send(compareBody);
     expect(res.status).toBe(401);
@@ -154,7 +154,7 @@ describe('POST /admin/users/:id/credit', () => {
       .set('Cookie', cookie)
       .send(body as object);
 
-  it('girişsiz 401, kullanıcı 403 alır ve bakiye değişmez', async () => {
+  it('T24: girişsiz 401, kullanıcı 403 alır ve bakiye değişmez', async () => {
     const { app, repo } = setup({});
     const anonymous = await request(app)
       .post('/api/v1/admin/users/2/credit')
