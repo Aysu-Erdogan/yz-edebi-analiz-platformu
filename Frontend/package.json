@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "e2e": "playwright test -c e2e"
+    "e2e": "playwright test -c e2e",
+    "kilavuz:ekran": "playwright test -c e2e/playwright.shots.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
