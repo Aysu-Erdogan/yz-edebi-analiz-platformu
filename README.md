@@ -13,6 +13,7 @@ TÜBİTAK 2209-A projesi _"Üretken Yapay Zekâ Modellerinin Türk Edebiyatı A�
 | [docs/IS_PLANI.md](docs/IS_PLANI.md)               | Uçtan uca iş planı, takvim, test stratejisi, 38 senaryo    |
 | [docs/TEST_RAPORU.md](docs/TEST_RAPORU.md)         | Test raporu: 38 senaryo, kanıtları ve sonuçları            |
 | [docs/HATA_LISTESI.md](docs/HATA_LISTESI.md)       | Bilinen sorunlar, durumları ve regresyon turu              |
+| [docs/DEMO_SENARYOSU.md](docs/DEMO_SENARYOSU.md) | 5 dakikalık demo akışı ve yedek plan |
 | [docs/KULLANILABILIRLIK_DENEMESI.md](docs/KULLANILABILIRLIK_DENEMESI.md) | Gayriresmî kullanılabilirlik denemesi: görevler, gözlem şablonu, danışman mesajı taslağı |
 | [docs/adr/](docs/adr/README.md)                    | Mimari karar kayıtları ("neden böyle yaptık?")             |
 | [docs/diyagramlar/er.md](docs/diyagramlar/er.md)   | Veri modeli (ER diyagramı)                                 |
