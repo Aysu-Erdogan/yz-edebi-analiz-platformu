@@ -12,7 +12,7 @@ import {
 import { promptTemplateInputSchema, renderPrompt } from '../src/domain/prompt.js';
 import { rubricInputSchema } from '../src/domain/rubric.js';
 import { MockProvider } from '../src/providers/mock-provider.js';
-import { ProviderError } from '../src/providers/provider.js';
+import { type JsonRequest, ProviderError } from '../src/providers/provider.js';
 import { withResilience } from '../src/providers/resilient-provider.js';
 import { judgeText } from '../src/services/judge.service.js';
 
@@ -90,6 +90,15 @@ describe('yargıç: geçerli cevap (T13)', () => {
     expect(result.attempts).toBe(1);
     expect(mock.calls).toHaveLength(1);
     expect(mock.calls[0]?.model).toBe('hakem-modeli');
+  });
+
+  it('sağlayıcının bildirdiği model ve sürüm izini sonuca taşır (H15)', async () => {
+    const servedBy = { model: 'hakem-modeli', fingerprint: 'iz-1' };
+    const mock = judgeWith(good);
+    const original = mock.generateJson.bind(mock);
+    mock.generateJson = async <T>(r: JsonRequest<T>) => ({ ...(await original(r)), servedBy });
+
+    expect(await judgeText(mock, input)).toMatchObject({ status: 'succeeded', servedBy });
   });
 
   it('gerçek taslak rubrikle (5 kriter) komut kurulur, kriterlerin hepsi komutta yer alır', async () => {

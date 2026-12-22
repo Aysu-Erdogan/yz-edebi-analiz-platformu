@@ -10,6 +10,7 @@ import {
   type JsonResult,
   type LLMProvider,
   type Usage,
+  type ServedBy,
 } from './provider.js';
 
 export interface DeepSeekProviderOptions {
@@ -23,6 +24,8 @@ const DEFAULT_BASE_URL = 'https://api.deepseek.com';
 
 /** Chat Completions cevabının bu adaptörün kullandığı kısmı. */
 interface ChatReply {
+  model?: string;
+  system_fingerprint?: string;
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
@@ -75,7 +78,7 @@ export class DeepSeekProvider implements LLMProvider {
   private async post(
     request: GenerateRequest,
     format?: Record<string, unknown>,
-  ): Promise<{ text: string } & Usage> {
+  ): Promise<{ text: string; servedBy?: ServedBy } & Usage> {
     const started = Date.now();
     const body = {
       model: request.model,
@@ -129,11 +132,17 @@ export class DeepSeekProvider implements LLMProvider {
         );
     }
 
+    const servedBy: ServedBy = {
+      ...(data.model && { model: data.model }),
+      ...(data.system_fingerprint && { fingerprint: data.system_fingerprint }),
+    };
+
     return {
       text: requireText(choice?.message?.content),
       inputTokens: data.usage?.prompt_tokens ?? 0,
       outputTokens: data.usage?.completion_tokens ?? 0,
       latencyMs: Date.now() - started,
+      ...(Object.keys(servedBy).length > 0 && { servedBy }),
     };
   }
 }

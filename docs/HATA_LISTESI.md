@@ -8,9 +8,9 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 
 | Durum | Sayı |
 |---|---|
-| Kapandı | 5 (H01–H04, H13) |
+| Kapandı | 6 (H01–H04, H13, H15) |
 | Bilerek bırakıldı | 8 (H05–H12) |
-| Açık | 10 (H14–H23); bunların 4'ü sizin kararınız ya da işiniz (H16, H17, H19, H20) |
+| Açık | 9 (H14, H16–H23); bunların 4'ü sizin kararınız ya da işiniz (H16, H17, H19, H20) |
 | Açık ve yüksek etkili | 0 |
 
 ## Liste
@@ -31,7 +31,7 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 | H12 | Test raporu kapsamında bilerek test edilmeyenler: `env.ts` `loadEnv`, `ErrorBoundary` yeniden yükle düğmesi, `TechText.tsx`, `Home.tsx` | düşük | Bilerek bırakıldı | Gerekçeleri `docs/TEST_RAPORU.md` "Kapsam" bölümünde. |
 | H13 | Yeni bir yazma ucuna yetki testi unutulursa yakalayan otomatik test yok (T24) | orta | **Kapandı** | 22 Ara 2026: `write-guards.test.ts`. `/admin/` altındaki her uç girişsiz 401, kullanıcıyla 403 dönmeli; diğer yazma uçları testte bilerek sınıflandırılmalı. Üç korumayı tek tek bozarak testin yakaladığı görüldü. |
 | H14 | Oturum 8 saatte biterse açık formda ilk ücretli istek 401 alır; giriş sayfasına otomatik yönlendirme yok | düşük | **Açık** | Form silinmez, hata kartında sunucu mesajı görünür. Küçük/orta iş; halka açık üyelik (F8) ile birlikte ele alınabilir. |
-| H15 | Hakemin gerçek model sürümü kaydedilmiyor (`deepseek-flash` bir takma ad) | orta | **Açık** | ADR 0011. Hakem sürümü değişirse sonuçlar tekrarlanamaz; raporda sınırlılık olarak yazılmalı. Çözüm: yanıttaki gerçek model alanını değerlendirme kaydına yazmak (şema değişikliği). |
+| H15 | Hakemin gerçek model sürümü kaydedilmiyor (`deepseek-flash` bir takma ad) | orta | **Kapandı** | 22 Ara 2026: DeepSeek’in döndürdüğü `model` ve `system_fingerprint` her yeni puanın ham cevabına yazılıyor. `model` takma adı tekrarlıyor, ayırt edici olan parmak izi. Eski puanlarda yok; sınırlılık olarak raporda yazılmalı. ADR 0011. |
 | H16 | DeepSeek hizmet şartları ve veri saklama koşulları okunmadı | orta | **Açık** | ADR 0011. **Sizin işiniz** (etik/veri konusu, danışmanla birlikte). Hakeme yalnızca tür, tema, rubrik ve metin gider; kişisel veri yoktur. |
 | H17 | Tek hakem yöntemi formda yok (formdan sapma) | orta | **Açık** | ADR 0011. **Sizin işiniz:** danışmanla teyit, raporda gerekçe. |
 | H18 | `npm run batch -- puanla` hâlâ `--hakemler` istiyor; varsayılan hakem ataması yok | düşük | **Açık** | ADR 0011. Küçük iş. |

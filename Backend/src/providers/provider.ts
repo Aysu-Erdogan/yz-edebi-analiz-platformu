@@ -29,8 +29,18 @@ export interface GenerateResult extends Usage {
   text: string;
 }
 
+/**
+ * Sağlayıcının cevapta bildirdiği model adı ve sunucu sürüm izi. Takma adla çağrılan hakemin arkasındaki
+ * model değişirse bu iz değişir; her sağlayıcı vermez.
+ */
+export interface ServedBy {
+  model?: string;
+  fingerprint?: string;
+}
+
 export interface JsonResult<T> extends Usage {
   data: T;
+  servedBy?: ServedBy;
 }
 
 /** Tüm sağlayıcı adaptörlerinin (Claude, Gemini, OpenAI, DeepSeek, Mock) uyduğu ortak sözleşme. */

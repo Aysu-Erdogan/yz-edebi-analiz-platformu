@@ -149,6 +149,7 @@ export function createEvaluationService(deps: EvaluationDeps): EvaluationService
               latencyMs: judged.latencyMs,
             },
             attempts: judged.attempts,
+            ...(judged.servedBy && { servedBy: { ...judged.servedBy } }),
             ...versions,
           },
         });
