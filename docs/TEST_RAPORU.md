@@ -8,7 +8,7 @@ Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test say
 |---|---|
 | Senaryo sayısı | 38 (37 otomatik, 1 elle ölçüm: T38) |
 | Öncelikli (P1) 28 senaryo | hepsi otomatik, hepsi geçti |
-| Backend | 90 dosya, **1 034 test**, 0 atlanan, hepsi geçti (21 Ara, F6 6B-1); satır kapsamı **%98,89** (5B ölçümü; sonrasında `src/` altına yalnızca tohum ve demo kodu, testleriyle birlikte, eklendi: kapsam yeniden ölçülmedi) |
+| Backend | 91 dosya, **1 038 test**, 0 atlanan, hepsi geçti (22 Ara, H13); satır kapsamı **%98,89** (5B ölçümü; sonrasında `src/` altına yalnızca tohum ve demo kodu, testleriyle birlikte, eklendi: kapsam yeniden ölçülmedi) |
 | Altın küme (gerçek hakem, 45 çağrı) | 3 türün 3'ü ölçütleri sağladı, bkz. Altın küme |
 | Frontend (birim ve bileşen) | 30 dosya, **271 test**, hepsi geçti; satır kapsamı **%60,61** (dış kaynaklı `TechText.tsx` hariç %94,8, bkz. Kapsam) |
 | Tarayıcı (Playwright, sahte API) | **88 test**, hepsi geçti (20 Aralık koşumu; 5B'de tarayıcı testlerine dokunulmadı) |
@@ -101,6 +101,8 @@ Tür: **O** otomatik, **E** elle (araçla). Sonuç: yukarıdaki koşumda.
 | T38 | 50 eşzamanlı okuma isteğinde yanıt süresi ve hata oranı eşik içinde | E | `Backend/scripts/load-test.ts`, ölçüm aşağıda | geçti (eşiğe bakın, Notlar 2) |
 
 ## T24 yazma uçları
+
+Yeni bir uç korumasız kalırsa `write-guards.test.ts` derlemeyi kırar (`/admin/` altı: 401/403; diğer yazma uçları testte sınıflandırılmalı).
 
 Planın "yazma uçları" ifadesi için sunucudaki tüm POST, PUT ve DELETE uçları tek tek:
 
@@ -224,7 +226,7 @@ Komutun kendisi 24 testle sahte hakem üzerinden sınanır (`gold.test.ts`): ü�
 
 1. **T05, "404":** 404 servis katmanındadır (`getActiveRubric`). HTTP'de `GET /rubrics?genre=roman` tanımsız türü 400 ile reddeder. İki durumda da sistem sessizce şiire düşmez; senaryonun amacı karşılanıyor, ama "404" ifadesi yalnız servis için doğru.
 2. **T38, eşik:** [Karar] Planda sayısal eşik yoktu. Bu raporda eşik **0 hata ve p95 < 1 sn (50 eşzamanlı)** alındı; bu, sizin onayınıza açık bir önerimdir. Bu eşikle tüm uçlar geçer. Daha sıkı bir eşik (p95 < 500 ms) seçilirse `/analytics/stats` (606 ms) geçmez. `/texts` sayfalamasızdır: 2 000 metinde p95 4,1 sn'ye çıkmıştı (13 Aralık ölçümü); gerçek derlemde 27 metin olduğu için sayfalama yapılmadı.
-3. **T24, bekçi yok:** Yazma uçlarının tablosu elle çıkarıldı. Yeni bir yazma ucu eklenip yetki testi unutulursa otomatik bir test bunu yakalamaz. [TODO] gerekirse OpenAPI'den uç listesini okuyan bir test eklenebilir.
+3. **T24 bekçisi (kapandı, 22 Ara):** Yazma uçlarının tablosu elle tutulur; korumasız yeni ucu ise `write-guards.test.ts` yakalar.
 4. **T36, JSON üst bilgisi:** JSON dışa aktarımının `charset=utf-8` kontrolü, sunucudaki ilgili satırı kaldırınca kırılmadı (Express bu üst bilgiyi kendisi ekliyor). Test gözlenen davranışı sabitliyor; kodu koruyan bir ek güvence değil.
 5. **Gerçek sağlayıcı yok (otomatik testlerde):** Tüm testler sahte sağlayıcıyla koşar. Gerçek hakemin sıralama kalitesi ayrıca, elle çalıştırılan `npm run gold` ile ölçüldü (yukarıdaki "Altın küme" bölümü); bu ölçüm otomatik teste ya da CI'a bağlı değildir, çünkü ücretlidir.
 6. **Tarayıcı testleri sahte API'yle:** Playwright testleri gerçek tarayıcıda koşar ama sunucu yerine sahte API konuşur. Gerçek sunucuyla elle denemeler (giriş, yönetici paneli, toplu üretim planı) ayrıca yapıldı, otomatik değil.
