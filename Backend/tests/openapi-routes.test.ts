@@ -1,29 +1,14 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { norm, routesInCode } from './route-list.js';
 
 /**
  * docs/openapi.yaml ile sunucudaki gerçek uçlar ayrışırsa derleme kırılır: belgede olup kodda olmayan uç jüriye
  * 404 verir, kodda olup belgede olmayan uç kimsenin bilmediği bir uçtur.
  */
 const here = dirname(fileURLToPath(import.meta.url));
-
-const norm = (path: string) => path.replace(/:([A-Za-z]+)/g, '{$1}');
-
-// shortcut: uçlar kaynak metinden okunur (router.get('/yol', ...)), değişkenle ya da şablonla kurulan yol görünmez;
-// uçlar dinamik kurulmaya başlarsa Express yönlendiricisinden okunur.
-function routesInCode(): Set<string> {
-  const dir = resolve(here, '../src/routes');
-  const found = new Set<string>();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
-    const text = readFileSync(resolve(dir, file), 'utf8');
-    for (const m of text.matchAll(/\brouter\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)) {
-      found.add(`${m[1]!.toUpperCase()} ${norm(m[2]!)}`);
-    }
-  }
-  return found;
-}
 
 // shortcut: OpenAPI satır satır okunur (iki boşluk girintili yol, dört boşluk girintili yöntem); YAML ayrıştırıcısı
 // eklenmedi. Belge biçimi değişir ve yollar görünmez olursa ayrıştırıcı eklenir (boş küme koruması bunu yakalar).

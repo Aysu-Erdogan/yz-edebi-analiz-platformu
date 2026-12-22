@@ -8,9 +8,9 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 
 | Durum | Sayı |
 |---|---|
-| Kapandı | 4 (H01–H04) |
+| Kapandı | 5 (H01–H04, H13) |
 | Bilerek bırakıldı | 8 (H05–H12) |
-| Açık | 11 (H13–H23); bunların 4'ü sizin kararınız ya da işiniz (H16, H17, H19, H20) |
+| Açık | 10 (H14–H23); bunların 4'ü sizin kararınız ya da işiniz (H16, H17, H19, H20) |
 | Açık ve yüksek etkili | 0 |
 
 ## Liste
@@ -29,7 +29,7 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 | H10 | `/texts` sayfalamasız (2 000 metinde p95 4,1 sn) | düşük | Bilerek bırakıldı | Gerçek derlemde 36 metin var. Derlem yüzlerce metne çıkarsa sayfalama eklenir. |
 | H11 | Üretim paketi 579 kB, rota bazlı kod bölme yok | düşük | Bilerek bırakıldı | ADR 0012. Yerel demoda fark edilmez. |
 | H12 | Test raporu kapsamında bilerek test edilmeyenler: `env.ts` `loadEnv`, `ErrorBoundary` yeniden yükle düğmesi, `TechText.tsx`, `Home.tsx` | düşük | Bilerek bırakıldı | Gerekçeleri `docs/TEST_RAPORU.md` "Kapsam" bölümünde. |
-| H13 | Yeni bir yazma ucuna yetki testi unutulursa yakalayan otomatik test yok (T24) | orta | **Açık** | Küçük bir test: OpenAPI'deki yazma uçlarını okuyup her birinin girişsiz 401, kullanıcıyla 403 döndüğünü denemek. İsterseniz sonraki küçük iş. |
+| H13 | Yeni bir yazma ucuna yetki testi unutulursa yakalayan otomatik test yok (T24) | orta | **Kapandı** | 22 Ara 2026: `write-guards.test.ts`. `/admin/` altındaki her uç girişsiz 401, kullanıcıyla 403 dönmeli; diğer yazma uçları testte bilerek sınıflandırılmalı. Üç korumayı tek tek bozarak testin yakaladığı görüldü. |
 | H14 | Oturum 8 saatte biterse açık formda ilk ücretli istek 401 alır; giriş sayfasına otomatik yönlendirme yok | düşük | **Açık** | Form silinmez, hata kartında sunucu mesajı görünür. Küçük/orta iş; halka açık üyelik (F8) ile birlikte ele alınabilir. |
 | H15 | Hakemin gerçek model sürümü kaydedilmiyor (`deepseek-flash` bir takma ad) | orta | **Açık** | ADR 0011. Hakem sürümü değişirse sonuçlar tekrarlanamaz; raporda sınırlılık olarak yazılmalı. Çözüm: yanıttaki gerçek model alanını değerlendirme kaydına yazmak (şema değişikliği). |
 | H16 | DeepSeek hizmet şartları ve veri saklama koşulları okunmadı | orta | **Açık** | ADR 0011. **Sizin işiniz** (etik/veri konusu, danışmanla birlikte). Hakeme yalnızca tür, tema, rubrik ve metin gider; kişisel veri yoktur. |
