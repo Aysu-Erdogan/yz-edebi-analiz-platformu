@@ -24,7 +24,7 @@ Jüri, danışman ya da portföy gösterimi için. Demo, Docker Compose kurulumu
 | --- | --- | --- | --- |
 | 0:00–0:30 | Ana sayfa | İkinci sekmede **Karşılaştır**'a basıp ilk sekmeye dönün. | "Üç yapay zekâ modelinin Türkçe edebi metnini tek sabit hakemle, aynı rubrikle puanlayıp karşılaştırıyoruz. Canlı bir puanlama şu anda arkada çalışıyor." |
 | 0:30–1:15 | Rubrik ve Hakkında | Bir türün ölçütlerini gösterin. | "Her türün beş ölçütü var, 1–5 arası puanlanır. Bu taslak sürüm; uzman doğrulaması bekliyor." |
-| 1:15–2:30 | Üretim ve Kütüphane | Tür *Hikâye*, tema *Aşk*. Claude metnini, sonra Gemini metnini açıp **Puanlamalar**'a inin. | "Her metin üç kez puanlandı. Hakem her puanın gerekçesini de yazıyor." |
+| 1:15–2:30 | Üretim ve Kütüphane | Tür *Hikâye*, tema *Aşk*. Claude ve Gemini metinlerini `Ctrl`+tıklayıp yeni sekmelerde açın (geri dönerseniz süzgeçler sıfırlanır). Her birinde **Puanlamalar**'a inip **Hakemin gerekçeleri: tekrar 1**'i açın, sonra o sekmeyi kapatın. | "Her metin üç kez puanlandı. Hakem her puanın gerekçesini de yazıyor." |
 | 2:30–3:45 | Sonuçlar ve Analiz | Ortalama puanlar tablosu, tür grafiği, kriter profili, istatistik; **Puanları CSV indir** düğmesini gösterin. | "Farkın rastlantı olup olmadığına istatistikle bakıyoruz. Sonuçlar taslak rubrikle, yani geçici." |
 | 3:45–5:00 | Karşılaştır (ikinci sekme) | **Kriter kriter karşılaştırma** ve **Hakemin gerekçeleri**. | "Hakem metni hangi modelin yazdığını görmüyor." |
 
