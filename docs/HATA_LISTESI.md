@@ -38,7 +38,7 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 | H19 | T38 eşiği (0 hata, p95 < 1 sn) ve `TechText.tsx`'in kapsam hesabından çıkarılması onayınızı bekliyor | düşük | **Açık** | **Sizin kararınız.** Eşik önerim raporda yazılı. |
 | H20 | Ana sayfada "Öykü", sitenin her yerinde "Hikâye" yazıyor | düşük | **Açık** | **Sizin kararınız:** tek ad seçilmeli (başvuru formunda hangisi geçiyorsa o). Karar sonrası küçük değişiklik. |
 | H21 | Geliştirme veritabanında çöp kutusu denemesinden kalan `deneme-1` rubriği (20 Haz 2027'ye kadar çöpte) | düşük | **Açık** | Veri, kod değil. Geri alma ya da silme sizin onayınızla; bırakılırsa zararsız. |
-| H22 | 6 açık Dependabot PR'ı (#36–#41); ikisi büyük sürüm: TypeScript 6→7, helmet 8→9 | düşük | **Açık** | Birleştirmek ayrı onayınızla. Öneri: küçük/yama gruplarını (#36, #37, #38) CI yeşilse birleştirmek; büyük sürümleri ayrı denemek. |
+| H22 | 2 açık Dependabot PR'ı (#39, #40): TypeScript 6→7; CI'da kırmızı | düşük | **Açık** | 23 Ara 2026: küçük/yama grupları (#36, #51, #56) ve helmet 9 (#41) birleştirildi. Öneri: TypeScript 7 yazılım dondurmadan (10 Oca) önce alınmasın. |
 | H23 | GitHub'da issue #6 (F4) açık, F4 bitti | düşük | **Açık** | Kapatmak sizin onayınızla. |
 
 ## Regresyon turu (21 Aralık 2026, yerel)
