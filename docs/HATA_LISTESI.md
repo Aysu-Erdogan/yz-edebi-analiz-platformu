@@ -8,9 +8,9 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 
 | Durum | Sayı |
 |---|---|
-| Kapandı | 6 (H01–H04, H13, H15) |
+| Kapandı | 7 (H01–H04, H13, H15, H20) |
 | Bilerek bırakıldı | 8 (H05–H12) |
-| Açık | 9 (H14, H16–H23); bunların 4'ü sizin kararınız ya da işiniz (H16, H17, H19, H20) |
+| Açık | 8 (H14, H16–H19, H21–H23); bunların 3'ü sizin kararınız ya da işiniz (H16, H17, H19) |
 | Açık ve yüksek etkili | 0 |
 
 ## Liste
@@ -36,7 +36,7 @@ Etki: **yüksek** = veri kaybı, güvenlik ya da yanlış bilimsel sonuç; **ort
 | H17 | Tek hakem yöntemi formda yok (formdan sapma) | orta | **Açık** | ADR 0011. **Sizin işiniz:** danışmanla teyit, raporda gerekçe. |
 | H18 | `npm run batch -- puanla` hâlâ `--hakemler` istiyor; varsayılan hakem ataması yok | düşük | **Açık** | ADR 0011. Küçük iş. |
 | H19 | T38 eşiği (0 hata, p95 < 1 sn) ve `TechText.tsx`'in kapsam hesabından çıkarılması onayınızı bekliyor | düşük | **Açık** | **Sizin kararınız.** Eşik önerim raporda yazılı. |
-| H20 | Ana sayfada "Öykü", sitenin her yerinde "Hikâye" yazıyor | düşük | **Açık** | **Sizin kararınız:** tek ad seçilmeli (başvuru formunda hangisi geçiyorsa o). Karar sonrası küçük değişiklik. |
+| H20 | Ana sayfada "Öykü", sitenin her yerinde "Hikâye" yazıyor | düşük | **Kapandı** | 23 Ara 2026: başvuru formunda "Hikâye" geçtiği için ana sayfadaki yazılar "Hikâye" yapıldı (kullanıcı teyidi). Kılavuz ekran görüntüleri yeniden üretildi. |
 | H21 | Geliştirme veritabanında çöp kutusu denemesinden kalan `deneme-1` rubriği (20 Haz 2027'ye kadar çöpte) | düşük | **Açık** | Veri, kod değil. Geri alma ya da silme sizin onayınızla; bırakılırsa zararsız. |
 | H22 | 2 açık Dependabot PR'ı (#39, #40): TypeScript 6→7; CI'da kırmızı | düşük | **Açık** | 23 Ara 2026: küçük/yama grupları (#36, #51, #56) ve helmet 9 (#41) birleştirildi. Öneri: TypeScript 7 yazılım dondurmadan (10 Oca) önce alınmasın. |
 | H23 | GitHub'da issue #6 (F4) açık, F4 bitti | düşük | **Açık** | Kapatmak sizin onayınızla. |
