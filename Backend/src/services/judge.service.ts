@@ -2,7 +2,12 @@ import { judgeOutputSchema, judgeVars, weightedTotal, type JudgeRubric } from '.
 import { renderPrompt } from '../domain/prompt.js';
 import type { Genre } from '../domain/rubric.js';
 import { normalizeScore } from '../domain/scoring.js';
-import { ProviderError, type LLMProvider, type ProviderErrorKind } from '../providers/provider.js';
+import {
+  ProviderError,
+  type LLMProvider,
+  type ProviderErrorKind,
+  type ServedBy,
+} from '../providers/provider.js';
 
 /** Düşünen modellerde düşünme tokenleri de sınıra dahildir; çıktı kısa olsa bile geniş tutulur. */
 export const DEFAULT_MAX_TOKENS = 4096;
@@ -44,6 +49,8 @@ export type JudgeOutcome =
       outputTokens: number;
       /** Tüm denemeler dahil toplam süre. */
       latencyMs: number;
+      /** Hakemin cevapta bildirdiği model ve sürüm izi (varsa). */
+      servedBy?: ServedBy;
     }
   | {
       status: 'failed';
@@ -101,6 +108,7 @@ export async function judgeText(provider: LLMProvider, input: JudgeInput): Promi
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
         latencyMs: Date.now() - started,
+        ...(result.servedBy && { servedBy: result.servedBy }),
       };
     } catch (caught) {
       if (!(caught instanceof ProviderError)) throw caught; // kod hatası: görünür kalsın

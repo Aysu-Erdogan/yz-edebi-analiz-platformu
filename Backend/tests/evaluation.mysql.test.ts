@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '../src/lib/errors.js';
 import { createDb, type Db } from '../src/lib/prisma.js';
 import { MockProvider } from '../src/providers/mock-provider.js';
-import type { GenerateRequest } from '../src/providers/provider.js';
+import type { JsonRequest, GenerateRequest } from '../src/providers/provider.js';
 import { createProviderRegistry } from '../src/providers/registry.js';
 import { PrismaEvaluationRepository } from '../src/repositories/prisma-evaluation.repository.js';
 import { PrismaPromptTemplateRepository } from '../src/repositories/prisma-prompt-template.repository.js';
@@ -188,6 +188,16 @@ if (url) {
       expect(byKey.imge).toMatchObject({ score: 5, comment: 'imge gerekçesi' });
       expect(byKey.ritim).toMatchObject({ score: 3, comment: 'ritim gerekçesi' });
       expect(byKey.ozgun).toMatchObject({ score: 1, comment: 'özgünlük gerekçesi' });
+    });
+
+    it('hakemin bildirdiği model adını ve sürüm izini ham cevaba yazar (H15)', async () => {
+      const servedBy = { model: 'mock-judge', fingerprint: 'iz-1' };
+      const original = mock.generateJson.bind(mock);
+      mock.generateJson = async <T>(r: JsonRequest<T>) => ({ ...(await original(r)), servedBy });
+
+      await service.evaluate(request());
+      const row = await db.evaluation.findFirstOrThrow();
+      expect(row.rawResponse).toMatchObject({ servedBy });
     });
 
     it('tekrarlanabilirlik için ham cevabı, denemeyi, tokenleri, süreyi ve sürümleri saklar', async () => {

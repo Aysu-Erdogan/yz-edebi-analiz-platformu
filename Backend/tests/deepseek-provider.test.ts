@@ -243,6 +243,18 @@ describe('DeepSeek adaptörü: yapılandırılmış (JSON) cevap', () => {
     expect((second.calls[0]?.body as { temperature: number }).temperature).toBe(0.5);
   });
 
+  it('cevaptaki model adını ve sürüm izini verir; sağlayıcı göndermediyse alan eklenmez (H15)', async () => {
+    const value = '{"puan": 4, "gerekce": "x"}';
+    const printed = provider(() => jsonResponse(200, reply(value, { system_fingerprint: 'iz-1' })));
+    expect((await printed.provider.generateJson(jsonRequest)).servedBy).toEqual({
+      model: 'deepseek-flash',
+      fingerprint: 'iz-1',
+    });
+
+    const bare = provider(() => jsonResponse(200, reply(value, { model: undefined })));
+    expect(await bare.provider.generateJson(jsonRequest)).not.toHaveProperty('servedBy');
+  });
+
   it('verilen sistem komutu şema yönergesinin yanında korunur', async () => {
     const { provider: p, calls } = provider(() => answer('{"puan": 4, "gerekce": "x"}'));
     await p.generateJson({ ...jsonRequest, system: 'Sen bir hakemsin.', maxTokens: 900 });
