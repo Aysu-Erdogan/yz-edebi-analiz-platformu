@@ -129,6 +129,12 @@ describe('App', () => {
   });
 
   it('telefon menüsü düğmeyle açılır, Esc ile ve bir sayfa seçilince kapanır', async () => {
+    // jsdom 31.1+ matchMedia sağlar ama animasyonu hiç bitirmez: menünün hemen kapanması için hareket azaltma.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) =>
