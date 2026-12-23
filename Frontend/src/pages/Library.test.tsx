@@ -1,20 +1,24 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from '../lib/query-client';
 import { envelope } from '../test/analytics-fixture';
-import { texts } from '../test/library-fixture';
+import { detail, texts } from '../test/library-fixture';
 import { Library } from './Library';
+import { TextDetail } from './TextDetail';
 
-function renderPage() {
+function renderPage(path = '/uretim') {
   const client = createQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <Library />
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/uretim" element={<Library />} />
+          <Route path="/uretim/:id" element={<TextDetail />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -159,5 +163,35 @@ describe('Üretim ve Kütüphane sayfası', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('bir metni açıp "Kütüphaneye dön" deyince süzgeçler yerinde kalır', async () => {
+    const fetchMock = stub();
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(envelope(url.startsWith('/api/v1/texts/') ? detail() : texts)),
+    );
+    renderPage();
+    await screen.findByRole('table');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tür' }), 'hikaye');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tema' }), 'Aşk');
+
+    const table = await screen.findByRole('table');
+    await userEvent.click(within(table).getAllByRole('link')[0]!);
+    await userEvent.click(await screen.findByRole('link', { name: '← Kütüphaneye dön' }));
+
+    expect(screen.getByRole('combobox', { name: 'Tür' })).toHaveValue('hikaye');
+    expect(screen.getByRole('combobox', { name: 'Tema' })).toHaveValue('Aşk');
+  });
+
+  it('süzgeçler adres satırından okunur; tanınmayan tür ve kaynak yok sayılır', async () => {
+    const fetchMock = stub();
+    renderPage('/uretim?genre=hikaye&source=uydurma&theme=Do%C4%9Fa');
+    await screen.findByRole('table');
+
+    const query = queryOf(fetchMock, 0);
+    expect(query.get('genre')).toBe('hikaye');
+    expect(query.get('theme')).toBe('Doğa');
+    expect(query.has('source')).toBe(false);
+    expect(screen.getByRole('combobox', { name: 'Tür' })).toHaveValue('hikaye');
   });
 });
