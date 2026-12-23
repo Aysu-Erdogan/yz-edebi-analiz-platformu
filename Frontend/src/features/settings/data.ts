@@ -19,7 +19,7 @@ export const DEFAULT_TEXTS: Record<TextKey, string> = {
   baslik: 'Üç kalem,',
   vurguluKisim: 'tek hakem.',
   aciklama:
-    'Claude, Gemini ve GPT aynı komutla Türkçe şiir, öykü ve deneme yazıyor. Tek bir yapay zekâ hakemi, yazarı görmeden, hepsini aynı rubrikle okuyup puanlıyor.',
+    'Claude, Gemini ve GPT aynı komutla Türkçe şiir, hikâye ve deneme yazıyor. Tek bir yapay zekâ hakemi, yazarı görmeden, hepsini aynı rubrikle okuyup puanlıyor.',
 };
 /** `index.css` `@theme` değerleri (`--color-accent`, `--color-highlight`). */
 export const DEFAULT_COLORS: Record<ColorKey, string> = {

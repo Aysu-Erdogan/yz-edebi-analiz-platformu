@@ -9,7 +9,7 @@ import { canAnimate } from '../lib/motion';
 
 const LITERARY = [
   'Şiir',
-  'Öykü',
+  'Hikâye',
   'Deneme',
   'tema · Aşk',
   'tema · Doğa',
@@ -73,8 +73,8 @@ const FEATURES: { title: string; text: string; tags: string[]; icon: ReactNode }
   },
   {
     title: 'Tema ve tür',
-    text: 'Aynı model aşk, doğa ve teknoloji temalarında; şiir, öykü ve denemede nasıl yazıyor? Sonuçlar koşullara göre ayrılır.',
-    tags: ['Şiir', 'Öykü', 'Deneme'],
+    text: 'Aynı model aşk, doğa ve teknoloji temalarında; şiir, hikâye ve denemede nasıl yazıyor? Sonuçlar koşullara göre ayrılır.',
+    tags: ['Şiir', 'Hikâye', 'Deneme'],
     icon: (
       <>
         <path d="M12 3 3 8l9 5 9-5z" />
