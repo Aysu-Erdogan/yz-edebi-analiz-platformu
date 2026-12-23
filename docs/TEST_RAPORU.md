@@ -10,7 +10,7 @@ Hazırlanma tarihi: 20 Aralık 2026 (F5, dilim 5A); kapsam bölümü ve test say
 | Öncelikli (P1) 28 senaryo | hepsi otomatik, hepsi geçti |
 | Backend | 91 dosya, **1 041 test**, 0 atlanan, hepsi geçti (22 Ara, H15); satır kapsamı **%98,89** (5B ölçümü; sonrasında `src/` altına yalnızca tohum ve demo kodu, testleriyle birlikte, eklendi: kapsam yeniden ölçülmedi) |
 | Altın küme (gerçek hakem, 45 çağrı) | 3 türün 3'ü ölçütleri sağladı, bkz. Altın küme |
-| Frontend (birim ve bileşen) | 30 dosya, **271 test**, hepsi geçti; satır kapsamı **%60,61** (dış kaynaklı `TechText.tsx` hariç %94,8, bkz. Kapsam) |
+| Frontend (birim ve bileşen) | 30 dosya, **273 test**, hepsi geçti; satır kapsamı **%60,61** (dış kaynaklı `TechText.tsx` hariç %94,8, bkz. Kapsam) |
 | Tarayıcı (Playwright, sahte API) | **88 test**, hepsi geçti (20 Aralık koşumu; 5B'de tarayıcı testlerine dokunulmadı) |
 | Ek senaryolar (E1–E8) | 8 satır, hepsi otomatik, hepsi geçti |
 

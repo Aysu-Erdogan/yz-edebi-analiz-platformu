@@ -64,7 +64,7 @@ Modellerin yazdığı ve elle girilen **bütün** metinler burada listelenir. Gi
 
 ![Kütüphane](img/05-kutuphane.png)
 
-- **Süzgeç:** *Tür*, *Tema* ve *Kaynak* (üretilen ya da elle girilen) ile listeyi daraltın.
+- **Süzgeç:** *Tür*, *Tema* ve *Kaynak* (üretilen ya da elle girilen) ile listeyi daraltın. Bir metni açıp geri döndüğünüzde seçtiğiniz süzgeçler yerinde kalır.
 - **Tablo:** metin numarası, tür, tema, yazar (model), kaynak, sözcük sayısı, kaç puanlama yapıldığı ve ilk satırlardan bir özet.
 - **Metin numarası** (ör. `#4`) metnin ayrıntı sayfasını açar.
 - Üstteki bilgi kutusu toplu üretimin yönetici işi olduğunu anlatır; **kullanıcılar buradan toplu üretim başlatamaz**.

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { genreLabel } from '../features/analytics/data';
 import {
   SOURCE_LABEL,
@@ -13,11 +13,15 @@ const date = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long' });
 const seconds = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat('tr-TR');
 
-const Back = () => (
-  <Link to="/uretim" className="inline-block font-semibold">
-    ← Kütüphaneye dön
-  </Link>
-);
+/** Kütüphaneden gelindiyse süzgeçler korunur; doğrudan açılan sayfada süzgeçsiz listeye döner. */
+const Back = () => {
+  const from = useLocation().state as { search?: string } | null;
+  return (
+    <Link to={`/uretim${from?.search ?? ''}`} className="inline-block font-semibold">
+      ← Kütüphaneye dön
+    </Link>
+  );
+};
 
 export function TextDetail() {
   const { id = '' } = useParams();

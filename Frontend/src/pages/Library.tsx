@@ -1,7 +1,6 @@
 import { ScrollRegion } from '../components/ScrollRegion';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { genreLabel } from '../features/analytics/data';
 import { GENRES, THEMES } from '../features/compare/data';
 import {
@@ -19,12 +18,22 @@ import { PageHeader } from '../components/PageHeader';
 import { ApiError, apiRequest } from '../lib/api';
 
 export function Library() {
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // Süzgeçler adres satırında durur: bir metinden geri dönünce ve sayfa yenilenince yerinde kalır.
+  const [params, setParams] = useSearchParams();
+  // Adres elle değiştirilebilir: sabit listeli süzgeçlerde tanınmayan değer yok sayılır.
+  const known = (name: string, list: readonly string[]) =>
+    list.find((v) => v === params.get(name)) ?? '';
+  const filters: Filters = {
+    genre: known('genre', GENRES),
+    theme: params.get('theme') ?? '',
+    source: known('source', Object.keys(SOURCE_LABEL)),
+  };
+  const setFilters = (next: Filters) => setParams(buildQuery(next), { replace: true });
   const texts = useQuery({
     queryKey: ['texts', filters],
     queryFn: ({ signal }) => apiRequest<TextSummary[]>(`/texts${buildQuery(filters)}`, { signal }),
   });
-  const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   // Seçili tema sabit listede yoksa (örn. veritabanında başka temalı metin) seçenek olarak kalır.
   const themes: string[] = [...THEMES];
   if (filters.theme && !themes.includes(filters.theme)) themes.push(filters.theme);
@@ -179,7 +188,11 @@ export function Library() {
                     <tr key={t.id}>
                       <th scope="row">
                         {/* Erişilebilir ad görünen "#4" metnini içerir (WCAG 2.5.3, ses komutuyla seçilebilsin). */}
-                        <Link to={`/uretim/${t.id}`} aria-label={`Metin #${t.id}`}>
+                        <Link
+                          to={`/uretim/${t.id}`}
+                          state={{ search: buildQuery(filters) }}
+                          aria-label={`Metin #${t.id}`}
+                        >
                           #{t.id}
                         </Link>
                       </th>
