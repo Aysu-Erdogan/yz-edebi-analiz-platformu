@@ -37,7 +37,7 @@
     "demo:al": "tsx scripts/demo-export.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "cors": "^2.8.6",
@@ -56,13 +56,13 @@
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "mariadb": "3.5.6",
     "prisma": "^7.10.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.0"
   },
   "overrides": {
